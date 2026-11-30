@@ -2,6 +2,8 @@ services:
   db:
     image: postgres:16-alpine
     container_name: sterk2020-db
+    ports:
+      - "5434:5432"
     environment:
       POSTGRES_DB: sterk2020
       POSTGRES_USER: sterkuser
@@ -19,7 +21,7 @@ services:
     build: ./backend
     container_name: sterk2020-backend
     ports:
-      - "3000:3000"
+      - "3002:3000"
     environment:
       DB_HOST: db
       DB_PORT: 5432
@@ -33,7 +35,7 @@ services:
     build: ./frontend
     container_name: sterk2020-frontend
     ports:
-      - "8080:80"
+      - "8082:80"
     depends_on:
       - backend
 

@@ -31,7 +31,7 @@ node server.js
 ```
 
 API:
-http://localhost:3000/api/products
+http://localhost:3001/api/products
 
 ## Запуск Frontend
 

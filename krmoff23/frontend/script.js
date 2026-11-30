@@ -6,7 +6,7 @@ const productForm = document.getElementById("new-product");
 async function loadProducts() {
     try {
         const response = await fetch(
-            "http://localhost:3000/api/products"
+            "http://localhost:3001/api/products"
         );
 
         if (!response.ok) {
@@ -49,7 +49,7 @@ productForm.addEventListener("submit", async (event) => {
 
     try {
         const response = await fetch(
-            "http://localhost:3000/api/products",
+            "http://localhost:3001/api/products",
             {
                 method: "POST",
                 headers: {
