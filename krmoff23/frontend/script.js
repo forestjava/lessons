@@ -1,5 +1,6 @@
 
 const productsContainer = document.getElementById("products");
+const productForm = document.getElementById("new-product");
 
 // Получаем товары с сервера
 async function loadProducts() {
@@ -13,6 +14,7 @@ async function loadProducts() {
         }
 
         const products = await response.json();
+        productsContainer.innerHTML = "";
 
         // Создаём карточку для каждого товара
         products.forEach((product) => {
@@ -35,3 +37,39 @@ async function loadProducts() {
 }
 
 loadProducts();
+// Отправляем новый товар на сервер
+productForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const newProduct = {
+        name: productForm.elements["name"].value,
+        price: Number(productForm.elements["price"].value),
+        description: productForm.elements["description"].value
+    };
+
+    try {
+        const response = await fetch(
+            "http://localhost:3000/api/products",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(newProduct)
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Ошибка добавления товара");
+        }
+
+        productForm.reset();
+           await loadProducts();
+
+    } catch (error) {
+        console.error("Ошибка:", error);
+        alert("Не удалось добавить товар");
+    }
+});
+// Обновляем список товаров каждые 5 секунд
+setInterval(loadProducts, 5000);

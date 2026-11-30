@@ -59,3 +59,49 @@ body > p {
     font-size: 26px;
     color: #16a34a;
 }
+/* Форма добавления нового товара */
+
+#new-product {
+    max-width: 500px;
+    margin: 30px auto;
+    padding: 30px;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+#new-product h2 {
+    margin-top: 0;
+    text-align: center;
+}
+
+#new-product label {
+    display: block;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+
+#new-product input {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+#new-product button {
+    width: 100%;
+    padding: 14px;
+    background: #16a34a;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+#new-product button:hover {
+    background: #15803d;
+}
