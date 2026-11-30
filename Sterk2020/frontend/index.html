@@ -361,7 +361,7 @@
       }
 
       grid.innerHTML = items.map(function (item) {
-        const image = item.image ? '<img src="' + escapeHTML(item.image) + '" alt="' + escapeHTML(item.title) + '" loading="lazy" onerror="this.style.display=\\'none\\';this.nextElementSibling.style.display=\\'grid\\'">' : '';
+        const image = item.image ? '<img src="' + escapeHTML(item.image) + '" alt="' + escapeHTML(item.title) + '" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">' : '';
         const isFav = favorites.includes(item.id);
         return '<article class="product-card">' +
           '<div class="product-media" data-detail="' + Number(item.id) + '">' + image + '<div class="image-fallback" style="display:' + (item.image ? 'none' : 'grid') + '">◇</div>' +
