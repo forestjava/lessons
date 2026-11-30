@@ -31,7 +31,7 @@ node server.js
 ```
 
 API:
-http://localhost:3001/api/products
+http://localhost:3000/api/products
 
 ## Запуск Frontend
 
@@ -54,3 +54,22 @@ http://localhost:5500
 
 Важно: Backend должен быть запущен
 одновременно с Frontend.
+
+## Адрес API (переменная окружения API_URL)
+
+Фронтенд берёт адрес бэкенда из `window.APP_CONFIG.API_URL`
+в файле `frontend/config.js`.
+
+- Без Docker: адрес задан прямо в `frontend/config.js`.
+  Если бэкенд запущен через `node server.js` (порт 3000),
+  поменяйте там адрес на `http://localhost:3000`.
+- В Docker: при старте контейнера `config.js` создаётся заново
+  из переменной окружения `API_URL` (по умолчанию `http://localhost:3001`).
+
+Чтобы указать адрес сервера, где развёрнут проект:
+
+```bash
+cp .env.example .env
+# в .env: API_URL=http://<адрес-сервера>:3001
+docker compose up -d --build
+```
