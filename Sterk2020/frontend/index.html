@@ -361,9 +361,9 @@
       }
 
       grid.innerHTML = items.map(function (item) {
-        const image = item.image ? '<img src="' + escapeHTML(item.image) + '" alt="' + escapeHTML(item.title) + '" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'">' : '';
+        const image = item.image ? '<img src="' + escapeHTML(item.image) + '" alt="' + escapeHTML(item.title) + '" loading="lazy" onerror="this.style.display=&quot;none&quot;;this.nextElementSibling.style.display=&quot;grid&quot;">' : '';
         const isFav = favorites.includes(item.id);
-        return '<article class="product-card">' +
+        return '<article class="product-card" data-detail="' + Number(item.id) + '">' +
           '<div class="product-media" data-detail="' + Number(item.id) + '">' + image + '<div class="image-fallback" style="display:' + (item.image ? 'none' : 'grid') + '">◇</div>' +
           '<button class="favorite ' + (isFav ? 'active' : '') + '" type="button" data-favorite="' + Number(item.id) + '" aria-label="Добавить в избранное">' + (isFav ? '♥' : '♡') + '</button></div>' +
           '<div class="card-body"><div class="card-category">' + escapeHTML(item.category) + '</div>' +
