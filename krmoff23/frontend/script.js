@@ -1,12 +1,13 @@
 
 const productsContainer = document.getElementById("products");
 const productForm = document.getElementById("new-product");
+const API_URL = window.APP_CONFIG.API_URL;
 
 // Получаем товары с сервера
 async function loadProducts() {
     try {
         const response = await fetch(
-            "http://localhost:3001/api/products"
+            `${API_URL}/api/products`
         );
 
         if (!response.ok) {
@@ -49,7 +50,7 @@ productForm.addEventListener("submit", async (event) => {
 
     try {
         const response = await fetch(
-            "http://localhost:3001/api/products",
+            `${API_URL}/api/products`,
             {
                 method: "POST",
                 headers: {

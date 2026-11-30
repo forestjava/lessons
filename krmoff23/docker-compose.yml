@@ -17,6 +17,10 @@ services:
     build: ./frontend
     ports:
       - "8081:80"
+    environment:
+      # Адрес бэкенда, к которому обращается браузер.
+      # Задаётся в файле .env или при запуске; по умолчанию localhost.
+      API_URL: ${API_URL:-http://localhost:3001}
 
   postgres:
     image: postgres:18-alpine
