@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Task Manager</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    background: #f3f5f9;
+    color: #202938;
+}
+.container { max-width: 1000px; margin: auto; }
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+}
+h1 { margin: 0; font-size: 28px; }
+button {
+    border: 0;
+    border-radius: 8px;
+    padding: 11px 16px;
+    cursor: pointer;
+    font-size: 14px;
+}
+.primary { background: #2563eb; color: white; }
+.edit { background: #e0eaff; color: #1d4ed8; }
+.delete { background: #fee2e2; color: #b91c1c; }
+.task-form, .task-card {
+    background: white;
+    padding: 18px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 8px #0000000a;
+}
+.task-form { display: none; }
+input, textarea, select {
+    width: 100%;
+    padding: 12px;
+    margin: 7px 0 13px;
+    border: 1px solid #d5dbe5;
+    border-radius: 7px;
+    font: inherit;
+}
+textarea { min-height: 75px; resize: vertical; }
+label { font-size: 13px; font-weight: bold; }
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.task-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.task-card h3 { margin: 0 0 10px; }
+.description { color: #64748b; white-space: pre-wrap; }
+.meta { color: #475569; font-size: 14px; margin: 12px 0; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.status {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    background: #e0e7ff;
+    color: #3730a3;
+    font-size: 12px;
+}
+#message { margin: 12px 0; color: #b91c1c; }
+@media(max-width:600px) {
+    body { padding: 12px; }
+    h1 { font-size: 23px; }
+    .form-grid { grid-template-columns: 1fr; gap: 0; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Мои задачи</h1>
+        <button class="primary" onclick="showForm()">+ Новая задача</button>
+    </header>
+
+    <div id="message"></div>
+
+    <form id="taskForm" class="task-form">
+        <h2 id="formTitle">Новая задача</h2>
+        <input type="hidden" id="taskId">
+
+        <label for="title">Название задачи *</label>
+        <input id="title" maxlength="200" required placeholder="Например: Установить оборудование">
+
+        <label for="description">Описание</label>
+        <textarea id="description" placeholder="Подробности задачи"></textarea>
+
+        <div class="form-grid">
+            <div>
+                <label for="price">Цена</label>
+                <input id="price" type="number" min="0" step="0.01" value="0">
+            </div>
+            <div>
+                <label for="assignee">Исполнитель</label>
+                <input id="assignee" maxlength="150" placeholder="Имя исполнителя">
+            </div>
+        </div>
+
+        <label for="status">Статус</label>
+        <select id="status">
+            <option>Новая</option>
+            <option>В работе</option>
+            <option>Выполнена</option>
+        </select>
+
+        <div class="actions">
+            <button class="primary" type="submit">Сохранить</button>
+            <button type="button" onclick="hideForm()">Отмена</button>
+        </div>
+    </form>
+
+    <div id="tasks">Загрузка задач...</div>
+</div>
+
+<script>
+const API = '/api/tasks';
+const form = document.getElementById('taskForm');
+const tasksBox = document.getElementById('tasks');
+const message = document.getElementById('message');
+
+function showForm(task = null) {
+    form.style.display = 'block';
+    document.getElementById('formTitle').textContent =
+        task ? 'Редактировать задачу' : 'Новая задача';
+    document.getElementById('taskId').value = task ? task.id : '';
+    document.getElementById('title').value = task ? task.title : '';
+    document.getElementById('description').value = task ? task.description : '';
+    document.getElementById('price').value = task ? task.price : 0;
+    document.getElementById('assignee').value = task ? task.assignee : '';
+    document.getElementById('status').value = task ? task.status : 'Новая';
+    form.scrollIntoView({ behavior: 'smooth' });
+}
+
+function hideForm() {
+    form.style.display = 'none';
+    form.reset();
+    document.getElementById('taskId').value = '';
+}
+
+function escapeHTML(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;',
+        '"': '&quot;', "'": '&#39;'
+    })[char]);
+}
+
+async function loadTasks() {
+    try {
+        const response = await fetch(API);
+        if (!response.ok) throw new Error('Не удалось загрузить задачи');
+        const tasks = await response.json();
+
+        if (!tasks.length) {
+            tasksBox.innerHTML = '<div class="task-card">Пока задач нет. Добавьте первую задачу!</div>';
+            return;
+        }
+
+        tasksBox.innerHTML = tasks.map(task => `
+            <div class="task-card">
+                <div class="task-top">
+                    <h3>${escapeHTML(task.title)}</h3>
+                    <span class="status">${escapeHTML(task.status)}</span>
+                </div>
+                <div class="description">${escapeHTML(task.description)}</div>
+                <div class="meta">
+                    Цена: ${escapeHTML(task.price)} €<br>
+                    Исполнитель: ${escapeHTML(task.assignee || 'Не назначен')}
+                </div>
+                <div class="actions">
+                    <button class="edit" onclick="editTask(${Number(task.id)})">Изменить</button>
+                    <button class="delete" onclick="deleteTask(${Number(task.id)})">Удалить</button>
+                </div>
+            </div>
+        `).join('');
+    } catch (error) {
+        message.textContent = error.message;
+        tasksBox.textContent = 'Не удалось получить список задач.';
+    }
+}
+
+async function editTask(id) {
+    try {
+        const response = await fetch(`${API}/${id}`);
+        if (!response.ok) throw new Error('Задача не найдена');
+        showForm(await response.json());
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+form.addEventListener('submit', async event => {
+    event.preventDefault();
+    message.textContent = '';
+
+    const id = document.getElementById('taskId').value;
+    const price = Number(document.getElementById('price').value);
+
+    if (!Number.isFinite(price) || price < 0) {
+        message.textContent = 'Цена должна быть неотрицательным числом.';
+        return;
+    }
+
+    const data = {
+        title: document.getElementById('title').value.trim(),
+        description: document.getElementById('description').value,
+        price,
+        assignee: document.getElementById('assignee').value.trim(),
+        status: document.getElementById('status').value
+    };
+
+    try {
+        const response = await fetch(id ? `${API}/${id}` : API, {
+            method: id ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        if (!response.ok) throw new Error('Не удалось сохранить задачу');
+        hideForm();
+        await loadTasks();
+    } catch (error) {
+        message.textContent = error.message;
+    }
+});
+
+async function deleteTask(id) {
+    if (!confirm('Удалить эту задачу?')) return;
+
+    try {
+        const response = await fetch(`${API}/${id}`, { method: 'DELETE' });
+        if (!response.ok) throw new Error('Не удалось удалить задачу');
+        await loadTasks();
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+loadTasks();
+</script>
+</body>
+</html>
