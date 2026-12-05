@@ -1,4 +1,5 @@
 const http = require('http');
+const { isSameOriginRequest, parseJsonBody } = require('./lib/request-security');
 const { Pool } = require('pg');
 const {
   createSession,
@@ -42,14 +43,26 @@ function send(res, status, data) {
 }
 
 async function readBody(req) {
-  let body = '';
+  const chunks = [];
+  let size = 0;
+
   for await (const chunk of req) {
-    body += chunk;
-    if (body.length > 100000) {
-      throw new Error('Слишком большой запрос');
+    size += chunk.length;
+
+    if (size > 100000) {
+      const error = new Error('Request body too large');
+      error.status = 413;
+      error.code = 'REQUEST_TOO_LARGE';
+      throw error;
     }
+
+    chunks.push(chunk);
   }
-  return JSON.parse(body || '{}');
+
+  return parseJsonBody(
+    Buffer.concat(chunks),
+    req.headers['content-type']
+  );
 }
 
 function validText(value, maxLength) {
@@ -71,6 +84,17 @@ const server = http.createServer(async (req, res) => {
   }
 
   try {
+    if (
+      path.startsWith('/api/') &&
+      req.method === 'POST' &&
+      !isSameOriginRequest(req)
+    ) {
+      return send(res, 403, {
+        code: 'CSRF_REJECTED',
+        error: 'Источник запроса не разрешён.'
+      });
+    }
+
     if (path === '/api/auth/telegram' && req.method === 'GET') {
       const config = getTelegramConfig();
       const params = createLoginParameters();
@@ -220,9 +244,13 @@ const server = http.createServer(async (req, res) => {
       try {
         body = await readBody(req);
       } catch (error) {
-        return send(res, 400, {
-          code: 'INVALID_REQUEST',
-          error: 'Некорректный запрос.'
+        return send(res, error.status || 400, {
+          code: error.code || 'INVALID_REQUEST',
+          error: error.status === 413
+            ? 'Слишком большой запрос.'
+            : error.status === 415
+              ? 'Ожидается JSON-запрос.'
+              : 'Некорректный запрос.'
         });
       }
 
@@ -360,6 +388,21 @@ const server = http.createServer(async (req, res) => {
 
     return send(res, 404, { error: 'Маршрут не найден' });
   } catch (error) {
+    if (error.status && error.code) {
+      const messages = {
+        REQUEST_TOO_LARGE: 'Слишком большой запрос.',
+        UNSUPPORTED_MEDIA_TYPE: 'Ожидается JSON-запрос.',
+        INVALID_JSON: 'Некорректный JSON.'
+      };
+
+      if (messages[error.code]) {
+        return send(res, error.status, {
+          code: error.code,
+          error: messages[error.code]
+        });
+      }
+    }
+
     if (error.message === 'Не настроены параметры Telegram OIDC') {
       return send(res, 503, {
         code: 'TELEGRAM_OIDC_NOT_CONFIGURED',
