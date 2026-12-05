@@ -23,6 +23,7 @@
         <a href="#listings" id="favoritesNav">Избранное <span id="favCount">0</span></a>
       </nav>
       <div class="nav-actions">
+        <button class="icon-btn account-btn" id="loginButton" type="button">Войти через Telegram</button>
         <button class="icon-btn" id="favoritesButton" type="button">♡ <span>Избранное</span></button>
         <button class="primary-btn gold-btn" type="button" id="openCreateTop">＋ Разместить объявление</button>
         <button class="icon-btn mobile-menu" type="button" id="mobileCreate" aria-label="Добавить объявление">＋</button>
@@ -135,6 +136,7 @@
           <div class="form-field"><label for="adPrice">Цена (€) *</label><input id="adPrice" name="price" type="number" min="0" step="0.01" placeholder="0" required></div>
           <div class="form-field"><label for="adCity">Город *</label><select id="adCity" name="city" required><option value="">Выберите город</option><option>Bar</option><option>Budva</option><option>Podgorica</option><option>Kotor</option><option>Tivat</option><option>Herceg Novi</option><option>Ulcinj</option><option>Sutomore</option></select></div>
           <div class="form-field full"><label for="adCategory">Категория *</label><select id="adCategory" name="category" required><option value="">Выберите категорию</option><option>Недвижимость</option><option>Транспорт</option><option>Электроника</option><option>Мебель</option><option>Товары для дома</option><option>Сантехника</option><option>Ремонт и строительство</option><option>Уборка</option><option>Перевозки</option><option>Другие услуги</option></select></div>
+          <div class="form-field full"><label for="adDescription">Описание *</label><textarea id="adDescription" name="description" maxlength="3000" rows="4" placeholder="Подробности предложения" required></textarea></div>
           <div class="form-field full"><label for="adImage">Ссылка на фотографию</label><input id="adImage" name="image" type="url" placeholder="https://…"></div>
         </div>
         <p class="form-message" id="formMessage" role="status"></p>
@@ -150,6 +152,36 @@
     </div>
   </div>
 
+
+  <div class="modal-backdrop" id="charterModal" role="dialog" aria-modal="true" aria-labelledby="charterTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="charterTitle">Устав сообщества «Рядом»</h3>
+      </div>
+      <div class="charter-copy">
+        <p><strong>Устав участника маркетплейса «Рядом — Черногория»</strong></p>
+        <p>Платформа объединяет людей, которые размещают объявления, предлагают товары и услуги и договариваются напрямую.</p>
+        <ol>
+          <li><strong>Отвечайте на обращения.</strong> Если вы получили отклик на объявление или сами откликнулись на предложение, постарайтесь ответить в течение 4 часов с 08:00 до 22:00 по времени Черногории. Короткое сообщение о том, что предложение уже неактуально, тоже считается ответом.</li>
+          <li><strong>Обновляйте объявления.</strong> Если товар продан, места заняты или услуга больше недоступна, своевременно закройте или удалите объявление.</li>
+          <li><strong>Общайтесь уважительно.</strong> Запрещены оскорбления, спам, обман и изменение согласованной цены после достижения договорённости.</li>
+          <li><strong>Соблюдайте закон.</strong> Совместные поездки допускаются для разделения личных расходов, а не для нелегальной коммерческой перевозки. Запрещены незаконный обмен валюты и другие противоправные предложения.</li>
+          <li><strong>Соблюдайте договорённости.</strong> Игнорирование собеседников, неявка без предупреждения и нарушения правил могут привести к удалению объявления или ограничению доступа.</li>
+        </ol>
+        <p>На пилотном этапе соблюдение правила ответа контролируется вручную. Автоматические напоминания и временное скрытие объявлений могут появиться на следующих этапах.</p>
+        <p>Оператор платформы: SVARMASTER DOO, Черногория, PIB 03566161.</p>
+        <p>Версия Устава: v1.1-2026-12.</p>
+      </div>
+      <label class="charter-check">
+        <input type="checkbox" id="charterCheckbox">
+        <span>Я прочитал(а) Устав и принимаю его условия.</span>
+      </label>
+      <p class="form-message" id="charterMessage" role="status"></p>
+      <div class="modal-actions">
+        <button class="primary-btn gold-btn" id="acceptCharter" type="button" disabled>Принимаю Устав</button>
+      </div>
+    </div>
+  </div>
   <script src="/js/app.js" defer></script>
 </body>
 </html>

@@ -141,3 +141,17 @@
       .mobile-bottom button{border:0;background:transparent;color:#748087;font-size:9px;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px}
       .mobile-bottom button span{font-size:17px}.mobile-bottom button.active{color:#9a7948;font-weight:700}
     }
+
+/* pm42-account-styles */
+.account-btn{white-space:nowrap;font-size:11px}
+.charter-copy{font-size:12px;line-height:1.65;color:#53616b;max-height:48vh;overflow:auto;padding-right:5px}
+.charter-copy p{margin:0 0 12px}
+.charter-copy ol{padding-left:20px}
+.charter-copy li{margin-bottom:10px}
+.charter-check{display:flex;align-items:flex-start;gap:10px;margin-top:16px;font-size:12px;line-height:1.5;color:var(--ink)}
+.charter-check input{width:auto;margin-top:3px;accent-color:var(--gold)}
+#acceptCharter:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:680px){
+  .nav-actions .account-btn{display:inline-flex;padding:9px 10px;font-size:9px}
+  .nav-actions .primary-btn{padding:9px 10px;font-size:9px}
+}
