@@ -2,8 +2,6 @@ services:
   db:
     image: postgres:16-alpine
     container_name: sterk2020-db
-    ports:
-      - "5434:5432"
     environment:
       POSTGRES_DB: sterk2020
       POSTGRES_USER: sterkuser
@@ -16,14 +14,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - proxy
 
   backend:
     build: ./backend
     container_name: sterk2020-backend
-    ports:
-      - "3002:3000"
     environment:
-      DB_HOST: db
+      DB_HOST: sterk2020-db
       DB_PORT: 5432
       DB_NAME: sterk2020
       DB_USER: sterkuser
@@ -31,19 +29,21 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    networks:
+      - proxy
+
   frontend:
     build: ./frontend
     container_name: sterk2020-frontend
-    ports:
-      - "8082:80"
-    environment:
-      # Адрес бэкенда, к которому обращается браузер.
-      # Пусто = через прокси nginx на том же хосте (/api → backend:3000).
-      # Задаётся в файле .env, например API_URL=http://<адрес-сервера>:3002
-      API_URL: ${API_URL:-}
     depends_on:
       - backend
+    networks:
+      - proxy
 
 volumes:
   postgres_data:
+
+networks:
+  proxy:
+    external: true
 

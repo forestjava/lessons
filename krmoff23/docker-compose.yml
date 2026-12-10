@@ -1,10 +1,9 @@
 services:
   backend:
     build: ./backend
-    ports:
-      - "3001:3000"
+    container_name: krmoff23-backend
     environment:
-      PGHOST: postgres
+      PGHOST: krmoff23-db
       PGPORT: 5432
       PGUSER: app
       PGPASSWORD: 12345678
@@ -12,24 +11,22 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    networks:
+      - proxy
 
   frontend:
     build: ./frontend
-    ports:
-      - "8081:80"
-    environment:
-      # Адрес бэкенда, к которому обращается браузер.
-      # Задаётся в файле .env или при запуске; по умолчанию localhost.
-      API_URL: ${API_URL:-http://localhost:3001}
+    container_name: krmoff23-frontend
+    networks:
+      - proxy
 
   postgres:
     image: postgres:18-alpine
+    container_name: krmoff23-db
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: 12345678
       POSTGRES_DB: app
-    ports:
-      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql
     healthcheck:
@@ -37,6 +34,12 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - proxy
 
 volumes:
   pgdata:
+
+networks:
+  proxy:
+    external: true

@@ -15,6 +15,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - proxy
 
   taskmanager-backend:
     build: ./backend
@@ -29,15 +31,21 @@ services:
     depends_on:
       taskmanager-db:
         condition: service_healthy
+    networks:
+      - proxy
 
   taskmanager-frontend:
     build: ./frontend
     container_name: taskmanager-frontend
     restart: unless-stopped
-    ports:
-      - "8083:80"
     depends_on:
       - taskmanager-backend
+    networks:
+      - proxy
 
 volumes:
   taskmanager_data:
+
+networks:
+  proxy:
+    external: true
