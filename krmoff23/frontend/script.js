@@ -1,13 +1,14 @@
 
 const productsContainer = document.getElementById("products");
 const productForm = document.getElementById("new-product");
-const API_URL = window.APP_CONFIG.API_URL;
+// Запросы идут на тот же домен: общий прокси направляет /api на бэкенд.
+const API_URL = "/api/products";
 
 // Получаем товары с сервера
 async function loadProducts() {
     try {
         const response = await fetch(
-            `${API_URL}/api/products`
+            API_URL
         );
 
         if (!response.ok) {
@@ -50,7 +51,7 @@ productForm.addEventListener("submit", async (event) => {
 
     try {
         const response = await fetch(
-            `${API_URL}/api/products`,
+            API_URL,
             {
                 method: "POST",
                 headers: {

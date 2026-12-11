@@ -24,8 +24,27 @@
 - database/ — SQL-схема
 - docker-compose.yml — конфигурация Docker
 
-## Запуск
+## Развёртывание на сервере
+
+Адрес: https://taskmanager-sterk2020.blizu.club
+
+Приложение работает за общим реверс-прокси (Nginx, репозиторий lessons-proxy),
+который принимает 80/443 и по домену направляет запросы в контейнеры.
+Контейнеры подключены к внешней docker-сети `proxy`, порты наружу не открыты.
+Фронтенд обращается к API по относительному пути `/api/...`.
+
+Перед первым запуском один раз создайте сеть:
+
+```bash
+docker network create proxy
+```
+
+Затем:
+
+```bash
+cd Sterk2020/TaskManager
 docker compose up -d --build
+```
 
 ## API
 - GET /api/tasks — список задач
@@ -39,8 +58,7 @@ PostgreSQL использует Docker Volume taskmanager_data.
 Данные сохраняются после перезапуска контейнеров.
 
 ## Демо
-http://89.125.58.64:8083
-http://89.125.58.64:8083
+https://taskmanager-sterk2020.blizu.club
 
 ## Проверка
 Проверены CRUD-операции и сохранение данных после перезапуска Docker.
