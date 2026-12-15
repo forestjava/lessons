@@ -51,6 +51,39 @@ function saveFavorites() {
   if (badge) badge.textContent = favorites.length;
 }
 
+const CATEGORY_STORAGE_NAMES = {
+  realEstate: 'Недвижимость',
+  transport: 'Транспорт',
+  electronics: 'Электроника',
+  furniture: 'Мебель',
+  homeGoods: 'Товары для дома',
+  plumbing: 'Сантехника',
+  construction: 'Ремонт и строительство',
+  cleaning: 'Уборка',
+  transportation: 'Перевозки',
+  otherServices: 'Другие услуги'
+};
+
+function categoryName(key) {
+  return window.RyadomI18n.t('categories.' + key, key);
+}
+
+function categoryStorageName(key) {
+  return CATEGORY_STORAGE_NAMES[key] || key;
+}
+
+function categoryNameByStorage(value) {
+  const key = Object.keys(CATEGORY_STORAGE_NAMES).find(
+    key => CATEGORY_STORAGE_NAMES[key] === value
+  );
+
+  return key ? categoryName(key) : value;
+}
+
+function appText(key) {
+  return window.RyadomI18n.t('app.' + key, key);
+}
+
 function filteredProducts() {
   let items = products.filter(item => {
     const haystack = [
@@ -59,7 +92,7 @@ function filteredProducts() {
 
     return (!searchQuery || haystack.includes(searchQuery.toLowerCase())) &&
       (!selectedCity || item.city === selectedCity) &&
-      (!selectedCategory || item.category === selectedCategory) &&
+      (!selectedCategory || item.category === categoryStorageName(selectedCategory)) &&
       (!favoritesOnly || isFavorite(item));
   });
 
@@ -73,20 +106,21 @@ function filteredProducts() {
 function render() {
   const items = filteredProducts();
 
-  count.textContent = items.length +
-    (items.length === 1 ? ' объявление' : ' объявлений');
+  count.textContent = items.length + ' ' +
+    appText(items.length === 1 ? 'listingCountOne' : 'listingCountMany');
 
   document.getElementById('favCount').textContent = favorites.length;
   document.getElementById('listingHeading').textContent =
-    favoritesOnly ? 'Избранные объявления' :
-    (selectedCategory || 'Свежие объявления');
+    favoritesOnly ? appText('favoritesHeading') :
+    (selectedCategory ? categoryName(selectedCategory) : appText('freshHeading'));
 
   document.getElementById('activeFilterLabel').textContent =
-    [selectedCity, selectedCategory, favoritesOnly ? 'Избранное' : '']
+    [selectedCity, selectedCategory ? categoryName(selectedCategory) : '',
+      favoritesOnly ? appText('activeFavorite') : '']
       .filter(Boolean).join(' · ');
 
   document.querySelectorAll('.category').forEach(button => {
-    button.classList.toggle('active', button.dataset.category === selectedCategory);
+    button.classList.toggle('active', button.dataset.categoryKey === selectedCategory);
   });
 
   document.querySelectorAll('.city-pill').forEach(button => {
@@ -94,7 +128,9 @@ function render() {
   });
 
   if (!items.length) {
-    grid.innerHTML = '<div class="empty-state"><strong>Пока ничего не найдено</strong>Попробуйте изменить запрос или сбросить фильтры.</div>';
+    grid.innerHTML = '<div class="empty-state"><strong>' +
+      escapeHTML(appText('emptyTitle')) + '</strong>' +
+      escapeHTML(appText('emptyText')) + '</div>';
     return;
   }
 
@@ -110,25 +146,40 @@ function render() {
 
     return '<article class="product-card">' +
       '<div class="product-media" data-detail="' + key + '">' +
-      image +
-      '<div class="image-fallback" style="display:' + (item.image ? 'none' : 'grid') + '">◇</div>' +
-      '<button class="favorite ' + (isFav ? 'active' : '') +
-      '" type="button" data-favorite="' + key +
-      '" aria-label="Добавить в избранное">' + (isFav ? '♥' : '♡') +
-      '</button></div>' +
+        image +
+        '<div class="image-fallback" style="display:' +
+          (item.image ? 'none' : 'grid') + '">◇</div>' +
+        '<button class="favorite ' + (isFav ? 'active' : '') +
+          '" type="button" data-favorite="' + key +
+          '" aria-label="' + escapeHTML(appText('addFavorite')) + '">' +
+          (isFav ? '♥' : '♡') +
+        '</button></div>' +
       '<div class="card-body"><div class="card-category">' +
-      escapeHTML(item.category) + '</div>' +
-      '<div class="card-title">' + escapeHTML(item.title) + '</div>' +
-      '<div class="card-bottom"><div class="card-price">' +
-      money(item.price) + '</div><div class="card-city">' +
-      escapeHTML(item.city) + '</div></div>' +
-      '<div class="card-meta"><span>Черногория</span><span>Подробнее →</span></div>' +
+        escapeHTML(categoryNameByStorage(item.category)) + '</div>' +
+        '<div class="card-title">' + escapeHTML(item.title) + '</div>' +
+        '<div class="card-bottom"><div class="card-price">' +
+          money(item.price) + '</div><div class="card-city">' +
+          escapeHTML(item.city) + '</div></div>' +
+        '<div class="card-meta"><span>' + escapeHTML(appText('country')) +
+          '</span><span>' + escapeHTML(appText('details')) + '</span></div>' +
       '</div></article>';
   }).join('');
 }
 
+document.addEventListener('ryadom:languageChanged', function () {
+  updateAccountButton();
+
+  const charterButton = document.getElementById('acceptCharter');
+  if (charterButton && !charterButton.disabled) {
+    charterButton.textContent = appText('acceptCharter');
+  }
+
+  if (products.length) render();
+});
+
 async function loadProducts() {
-  grid.innerHTML = '<div class="empty-state">Подключаемся к каталогу…</div>';
+  grid.innerHTML = '<div class="empty-state">' +
+    escapeHTML(appText('loading')) + '</div>';
 
   try {
     const [demoResponse, listingResponse] = await Promise.all([
@@ -153,8 +204,10 @@ async function loadProducts() {
 
     render();
   } catch (error) {
-    grid.innerHTML = '<div class="empty-state"><strong>Не удалось загрузить объявления</strong>Проверьте работу PM-42 backend и маршруты /api/products и /api/listings.<br><small>' +
-      escapeHTML(error.message) + '</small></div>';
+    grid.innerHTML = '<div class="empty-state"><strong>' +
+      escapeHTML(appText('loadError')) + '</strong>' +
+      escapeHTML(appText('loadErrorHelp')) +
+      '<br><small>' + escapeHTML(error.message) + '</small></div>';
     count.textContent = '';
   }
 }
@@ -180,11 +233,11 @@ function updateAccountButton() {
   if (!button) return;
 
   if (!currentUser) {
-    button.textContent = 'Войти через Telegram';
-    button.title = 'Войти через Telegram';
+    button.textContent = appText('loginTelegram');
+    button.title = appText('loginTelegram');
   } else {
-    button.textContent = 'Выйти · ' + (currentUser.name || 'Аккаунт');
-    button.title = 'Выйти из аккаунта';
+    button.textContent = appText('logout') + ' · ' + (currentUser.name || appText('account'));
+    button.title = appText('logoutTitle');
   }
 }
 
@@ -221,7 +274,7 @@ function openCreate() {
   }
 
   if (accessStatus === 'blocked') {
-    alert('Доступ к аккаунту ограничен. Размещение объявлений недоступно.');
+    alert(appText('blocked'));
     return;
   }
 
@@ -235,7 +288,7 @@ async function logout() {
       method:'POST',
       credentials:'same-origin'
     });
-    if (!response.ok) throw new Error('Не удалось завершить сеанс');
+    if (!response.ok) throw new Error(appText('logoutError'));
     currentUser = null;
     accessStatus = 'guest';
     updateAccountButton();
@@ -261,7 +314,7 @@ document.getElementById('acceptCharter').addEventListener('click', async functio
   if (!document.getElementById('charterCheckbox').checked) return;
 
   button.disabled = true;
-  button.textContent = 'Сохраняем…';
+  button.textContent = appText('saving');
   message.textContent = '';
 
   try {
@@ -273,7 +326,7 @@ document.getElementById('acceptCharter').addEventListener('click', async functio
     });
 
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Не удалось принять Устав');
+    if (!response.ok) throw new Error(result.error || appText('acceptError'));
 
     closeModal('charterModal');
     document.getElementById('charterCheckbox').checked = false;
@@ -282,7 +335,7 @@ document.getElementById('acceptCharter').addEventListener('click', async functio
     message.textContent = error.message;
   } finally {
     button.disabled = !document.getElementById('charterCheckbox').checked;
-    button.textContent = 'Принимаю Устав';
+    button.textContent = appText('acceptCharter');
   }
 });
 
@@ -312,9 +365,9 @@ document.querySelectorAll('[data-city]').forEach(button => {
   });
 });
 
-document.querySelectorAll('[data-category]').forEach(button => {
+document.querySelectorAll('[data-category-key]').forEach(button => {
   button.addEventListener('click', function() {
-    selectedCategory = selectedCategory === button.dataset.category ? '' : button.dataset.category;
+    selectedCategory = selectedCategory === button.dataset.categoryKey ? '' : button.dataset.categoryKey;
     favoritesOnly = false;
     render();
     document.getElementById('listings').scrollIntoView({behavior:'smooth'});
@@ -348,9 +401,9 @@ grid.addEventListener('click', function(event) {
       '" alt="' + escapeHTML(item.title) + '">' : '') +
     '<div class="detail-price">' + money(item.price) + '</div>' +
     '<div class="detail-meta">' + escapeHTML(item.city) + ' · ' +
-      escapeHTML(item.category) + ' · Черногория</div>' +
+      escapeHTML(categoryNameByStorage(item.category)) + ' · ' + escapeHTML(appText('country')) + '</div>' +
     '<p class="detail-description">' +
-      escapeHTML(item.description || 'Свяжитесь с автором объявления, чтобы узнать подробности.') +
+      escapeHTML(item.description || appText('detailDescription')) +
     '</p>';
 
   openModal('detailModal');
@@ -419,7 +472,7 @@ document.getElementById('newProductForm').addEventListener('submit', async funct
   const data = Object.fromEntries(new FormData(form).entries());
 
   submit.disabled = true;
-  submit.textContent = 'Публикуем…';
+  submit.textContent = appText('publishLoading');
   message.textContent = '';
 
   try {
@@ -433,21 +486,26 @@ document.getElementById('newProductForm').addEventListener('submit', async funct
     const result = await response.json();
     if (!response.ok) {
       if (response.status === 403) await loadAuth();
-      throw new Error(result.error || 'Не удалось опубликовать объявление');
+      throw new Error(result.error || appText('publishError'));
     }
 
-    message.textContent = 'Объявление успешно добавлено.';
+    message.textContent = appText('published');
     form.reset();
     await loadProducts();
     setTimeout(() => closeModal('createModal'), 900);
   } catch (error) {
-    message.textContent = 'Ошибка: ' + error.message;
+    message.textContent = appText('error') + error.message;
   } finally {
     submit.disabled = false;
-    submit.textContent = 'Опубликовать';
+    submit.textContent = appText('publish');
   }
 });
 
-saveFavorites();
-loadAuth();
-loadProducts();
+async function startApp() {
+  await window.RyadomI18n.init();
+  saveFavorites();
+  loadAuth();
+  loadProducts();
+}
+
+startApp();

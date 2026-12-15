@@ -155,3 +155,49 @@
   .nav-actions .account-btn{display:inline-flex;padding:9px 10px;font-size:9px}
   .nav-actions .primary-btn{padding:9px 10px;font-size:9px}
 }
+
+/* Language switch */
+.language-switch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.language-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+
+.language-switch button:hover {
+  background: rgba(255, 255, 255, .1);
+  transform: translateY(-1px);
+}
+
+.language-switch button.active {
+  background: rgba(212, 175, 55, .13);
+  border-color: #d4af37;
+}
+
+@media (max-width: 600px) {
+  .language-switch {
+    gap: 2px;
+  }
+
+  .language-switch button {
+    width: 29px;
+    height: 28px;
+    font-size: 17px;
+  }
+}

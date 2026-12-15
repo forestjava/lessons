@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101923">
-  <meta name="description" content="Рядом — премиальный маркетплейс товаров, услуг и объявлений в Черногории.">
-  <title>Рядом — Черногория | Маркетплейс</title>
+  <meta name="description" content="">
+  <title></title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,19 +14,24 @@
 <body>
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="#" aria-label="Рядом — главная">
-        <span class="brand-mark">Р</span>
-        <span><span class="brand-name">рядом.</span><span class="brand-sub">ЧЕРНОГОРИЯ</span></span>
+      <a class="brand" href="#" data-i18n-aria-label="navigation.brand">
+        <span class="brand-mark" data-i18n="navigation.brandMark"></span>
+        <span><span class="brand-name" data-i18n="navigation.brandName"></span><span class="brand-sub" data-i18n="navigation.brandSub"></span></span>
       </a>
-      <nav class="nav" aria-label="Основная навигация">
-        <a href="#categories">Каталог</a><a href="#listings">Объявления</a><a href="#about">О проекте</a>
-        <a href="#listings" id="favoritesNav">Избранное <span id="favCount">0</span></a>
+      <nav class="nav" data-i18n-aria-label="navigation.quick">
+        <a href="#categories" data-i18n="navigation.catalog"></a><a href="#listings" data-i18n="navigation.listings"></a><a href="#about" data-i18n="navigation.about"></a>
+        <a href="#listings" id="favoritesNav"><span data-i18n="navigation.favorites"></span> <span id="favCount">0</span></a>
       </nav>
       <div class="nav-actions">
-        <button class="icon-btn account-btn" id="loginButton" type="button">Войти через Telegram</button>
-        <button class="icon-btn" id="favoritesButton" type="button">♡ <span>Избранное</span></button>
-        <button class="primary-btn gold-btn" type="button" id="openCreateTop">＋ Разместить объявление</button>
-        <button class="icon-btn mobile-menu" type="button" id="mobileCreate" aria-label="Добавить объявление">＋</button>
+              <div class="language-switch" aria-label="Language">
+                <button type="button" data-language="me" aria-label="Crnogorski">🇲🇪</button>
+                <button type="button" data-language="ru" aria-label="Русский">🇷🇺</button>
+                <button type="button" data-language="en" aria-label="English">🇬🇧</button>
+              </div>
+        <button class="icon-btn account-btn" id="loginButton" type="button" data-i18n="auth.login"></button>
+        <button class="icon-btn" id="favoritesButton" type="button">♡ <span data-i18n="common.favorites"></span></button>
+        <button class="primary-btn gold-btn" type="button" id="openCreateTop">＋ <span data-i18n="common.placeListing"></span></button>
+        <button class="icon-btn mobile-menu" type="button" id="mobileCreate" data-i18n-aria-label="common.addListing">＋</button>
       </div>
     </div>
   </header>
@@ -35,17 +40,17 @@
     <section class="hero">
       <div class="wrap hero-inner">
         <div class="hero-copy">
-          <div class="eyebrow">МАРКЕТПЛЕЙС ЧЕРНОГОРИИ</div>
-          <h1>Хорошие находки.<br><span>Ближе, чем кажется.</span></h1>
-          <p>Товары, услуги и возможности от людей рядом. Находите нужное в своём городе — легко, удобно и по-соседски.</p>
-          <div class="hero-note"><i></i> Один маркетплейс для жизни в Черногории</div>
+          <div class="eyebrow" data-i18n="hero.eyebrow"></div>
+          <h1><span data-i18n="hero.title"></span><br><span data-i18n="hero.subtitle"></span></h1>
+          <p data-i18n="hero.description"></p>
+          <div class="hero-note"><i></i> <span data-i18n="hero.note"></span></div>
         </div>
         <div class="hero-art" aria-hidden="true">
           <div class="art-card">
             <div class="art-top"><span>RYADOM / MONTENEGRO</span><span>№ 01</span></div>
-            <div class="art-emblem">Р</div>
-            <div class="art-title">Найти своё.</div>
-            <div class="art-caption">Люди · Товары · Услуги</div>
+            <div class="art-emblem" data-i18n="navigation.brandMark"></div>
+            <div class="art-title" data-i18n="hero.find"></div>
+            <div class="art-caption" data-i18n="hero.people"></div>
             <div class="art-chip">MADE FOR NEIGHBOURS</div>
           </div>
         </div>
@@ -54,58 +59,58 @@
 
     <div class="wrap search-panel">
       <form class="search-box" id="searchForm">
-        <label class="search-field"><span class="symbol">⌕</span><input id="searchInput" type="search" placeholder="Что ищем? Например, квартира, мастер, велосипед" autocomplete="off" aria-label="Поиск объявлений"></label>
-        <label class="select-wrap"><select id="citySelect" aria-label="Выберите город"><option value="">Вся Черногория</option><option>Bar</option><option>Budva</option><option>Podgorica</option><option>Kotor</option><option>Tivat</option><option>Herceg Novi</option><option>Ulcinj</option><option>Sutomore</option></select></label>
-        <button class="primary-btn" type="submit">Найти объявления →</button>
+        <label class="search-field"><span class="symbol">⌕</span><input id="searchInput" type="search" data-i18n-placeholder="search.placeholder" autocomplete="off" data-i18n-aria-label="search.ariaLabel"></label>
+        <label class="select-wrap"><select id="citySelect" data-i18n-aria-label="common.chooseCity"><option value="" data-i18n="common.allCountry"></option><option>Bar</option><option>Budva</option><option>Podgorica</option><option>Kotor</option><option>Tivat</option><option>Herceg Novi</option><option>Ulcinj</option><option>Sutomore</option></select></label>
+        <button class="primary-btn" type="submit"><span data-i18n="common.search"></span> →</button>
       </form>
       <div class="quick-cities">
-        <span class="label">ПОПУЛЯРНЫЕ ГОРОДА</span>
+        <span class="label" data-i18n="search.popularCities"></span>
         <button class="city-pill" type="button" data-city="Bar">Bar</button><button class="city-pill" type="button" data-city="Budva">Budva</button><button class="city-pill" type="button" data-city="Podgorica">Podgorica</button><button class="city-pill" type="button" data-city="Kotor">Kotor</button><button class="city-pill" type="button" data-city="Tivat">Tivat</button><button class="city-pill" type="button" data-city="Sutomore">Sutomore</button>
       </div>
     </div>
 
     <section class="section wrap" id="categories">
       <div class="section-head">
-        <div><div class="eyebrow">ПРОСТО НАЙТИ НУЖНОЕ</div><h2>Исследуйте категории</h2><p>Выберите направление — мы покажем подходящие предложения</p></div>
-        <a class="text-link" href="#listings" id="allCategories">Все объявления →</a>
+        <div><div class="eyebrow" data-i18n="categories.eyebrow"></div><h2 data-i18n="categories.title"></h2><p data-i18n="categories.description"></p></div>
+        <a class="text-link" href="#listings" id="allCategories"><span data-i18n="common.allListings"></span> →</a>
       </div>
       <div class="categories" id="categoryGrid">
-        <button class="category" type="button" data-category="Недвижимость"><span class="category-icon">⌂</span><b>Недвижимость</b><small>Аренда и продажа</small></button>
-        <button class="category" type="button" data-category="Транспорт"><span class="category-icon">↗</span><b>Транспорт</b><small>Авто и техника</small></button>
-        <button class="category" type="button" data-category="Электроника"><span class="category-icon">▣</span><b>Электроника</b><small>Гаджеты и техника</small></button>
-        <button class="category" type="button" data-category="Мебель"><span class="category-icon">▱</span><b>Мебель</b><small>Для дома и офиса</small></button>
-        <button class="category" type="button" data-category="Товары для дома"><span class="category-icon">⌂</span><b>Товары для дома</b><small>Всё для уюта</small></button>
-        <button class="category" type="button" data-category="Сантехника"><span class="category-icon">◉</span><b>Сантехника</b><small>Монтаж и ремонт</small></button>
-        <button class="category" type="button" data-category="Ремонт и строительство"><span class="category-icon">⚒</span><b>Ремонт и строительство</b><small>Мастера и материалы</small></button>
-        <button class="category" type="button" data-category="Уборка"><span class="category-icon">✧</span><b>Уборка</b><small>Чистота и порядок</small></button>
-        <button class="category" type="button" data-category="Перевозки"><span class="category-icon">⇢</span><b>Перевозки</b><small>Доставка и переезды</small></button>
-        <button class="category" type="button" data-category="Другие услуги"><span class="category-icon">＋</span><b>Другие услуги</b><small>Помощь рядом</small></button>
+        <button class="category" type="button" data-category-key="realEstate"><span class="category-icon">⌂</span><b data-i18n="categories.realEstate"></b><small data-i18n="categories.realEstateDescription"></small></button>
+        <button class="category" type="button" data-category-key="transport"><span class="category-icon">↗</span><b data-i18n="categories.transport"></b><small data-i18n="categories.transportDescription"></small></button>
+        <button class="category" type="button" data-category-key="electronics"><span class="category-icon">▣</span><b data-i18n="categories.electronics"></b><small data-i18n="categories.electronicsDescription"></small></button>
+        <button class="category" type="button" data-category-key="furniture"><span class="category-icon">▱</span><b data-i18n="categories.furniture"></b><small data-i18n="categories.furnitureDescription"></small></button>
+        <button class="category" type="button" data-category-key="homeGoods"><span class="category-icon">⌂</span><b data-i18n="categories.homeGoods"></b><small data-i18n="categories.homeGoodsDescription"></small></button>
+        <button class="category" type="button" data-category-key="plumbing"><span class="category-icon">◉</span><b data-i18n="categories.plumbing"></b><small data-i18n="categories.plumbingDescription"></small></button>
+        <button class="category" type="button" data-category-key="construction"><span class="category-icon">⚒</span><b data-i18n="categories.construction"></b><small data-i18n="categories.constructionDescription"></small></button>
+        <button class="category" type="button" data-category-key="cleaning"><span class="category-icon">✧</span><b data-i18n="categories.cleaning"></b><small data-i18n="categories.cleaningDescription"></small></button>
+        <button class="category" type="button" data-category-key="transportation"><span class="category-icon">⇢</span><b data-i18n="categories.transportation"></b><small data-i18n="categories.transportationDescription"></small></button>
+        <button class="category" type="button" data-category-key="otherServices"><span class="category-icon">＋</span><b data-i18n="categories.otherServices"></b><small data-i18n="categories.otherServicesDescription"></small></button>
       </div>
     </section>
 
     <section class="listings-section" id="listings">
       <div class="section wrap">
         <div class="section-head">
-          <div><div class="eyebrow">ВЫБРАНО ДЛЯ ВАС</div><h2 id="listingHeading">Свежие объявления</h2><p>Интересные предложения от людей и компаний рядом</p></div>
+          <div><div class="eyebrow" data-i18n="listings.eyebrow"></div><h2 id="listingHeading" data-i18n="listings.heading"></h2><p data-i18n="listings.description"></p></div>
           <div class="listing-tools">
-            <select class="sort-select" id="sortSelect" aria-label="Сортировка"><option value="new">Сначала новые</option><option value="priceAsc">Сначала дешевле</option><option value="priceDesc">Сначала дороже</option></select>
-            <button class="icon-btn" id="clearFilters" type="button" title="Сбросить фильтры">↺</button>
+            <select class="sort-select" id="sortSelect" data-i18n-aria-label="sort.label"><option value="new" data-i18n="sort.new"></option><option value="priceAsc" data-i18n="sort.priceAsc"></option><option value="priceDesc" data-i18n="sort.priceDesc"></option></select>
+            <button class="icon-btn" id="clearFilters" type="button" data-i18n-title="listings.clearFilters">↺</button>
           </div>
         </div>
-        <div class="result-line"><span id="resultCount">Загружаем каталог…</span><span id="activeFilterLabel"></span></div>
-        <div class="cards" id="productGrid" aria-live="polite"><div class="empty-state">Загружаем объявления…</div></div>
+        <div class="result-line"><span id="resultCount" data-i18n="listings.loadingCatalog"></span><span id="activeFilterLabel"></span></div>
+        <div class="cards" id="productGrid" aria-live="polite"><div class="empty-state" data-i18n="listings.loadingListings"></div></div>
       </div>
     </section>
 
     <section class="section wrap" id="about">
       <div class="sell-banner">
-        <div><div class="eyebrow">ВАШЕ ПРЕДЛОЖЕНИЕ ЗДЕСЬ</div><h2>Есть что предложить?</h2><p>Разместите объявление и найдите покупателей, клиентов или нужных людей в Черногории.</p></div>
-        <button class="primary-btn gold-btn" type="button" id="openCreateBanner">＋ Добавить объявление</button>
+        <div><div class="eyebrow" data-i18n="promo.eyebrow"></div><h2 data-i18n="promo.title"></h2><p data-i18n="promo.description"></p></div>
+        <button class="primary-btn gold-btn" type="button" id="openCreateBanner">＋ <span data-i18n="promo.add"></span></button>
       </div>
       <div class="trust-grid">
-        <div class="trust-item"><span class="trust-icon">⌖</span><div><b>Всё рядом</b><small>Объявления по городам Черногории</small></div></div>
-        <div class="trust-item"><span class="trust-icon">◇</span><div><b>Просто и понятно</b><small>Удобный поиск и категории</small></div></div>
-        <div class="trust-item"><span class="trust-icon">♡</span><div><b>Сохраняйте важное</b><small>Избранные предложения под рукой</small></div></div>
+        <div class="trust-item"><span class="trust-icon">⌖</span><div><b data-i18n="trust.nearby"></b><small data-i18n="trust.nearbyDescription"></small></div></div>
+        <div class="trust-item"><span class="trust-icon">◇</span><div><b data-i18n="trust.simple"></b><small data-i18n="trust.simpleDescription"></small></div></div>
+        <div class="trust-item"><span class="trust-icon">♡</span><div><b data-i18n="trust.save"></b><small data-i18n="trust.saveDescription"></small></div></div>
       </div>
     </section>
   </main>
@@ -113,41 +118,41 @@
   <footer class="footer">
     <div class="wrap">
       <div class="footer-main">
-        <div><a class="brand" href="#"><span class="brand-mark">Р</span><span><span class="brand-name">рядом.</span><span class="brand-sub">ЧЕРНОГОРИЯ</span></span></a><p>Полезное рядом. Маркетплейс товаров, услуг и возможностей для жизни в Черногории.</p></div>
-        <div class="footer-links"><a href="#categories">Каталог</a><a href="#listings">Объявления</a><a href="#about">О проекте</a><a href="mailto:hello@ryadom.me">Связаться</a></div>
+        <div><a class="brand" href="#"><span class="brand-mark">Р</span><span><span class="brand-name">рядом.</span><span class="brand-sub">ЧЕРНОГОРИЯ</span></span></a><p data-i18n="footer.description"></p></div>
+        <div class="footer-links"><a href="#categories" data-i18n="footer.catalog"></a><a href="#listings" data-i18n="footer.listings"></a><a href="#about" data-i18n="footer.about"></a><a href="mailto:hello@ryadom.me" data-i18n="footer.contact"></a></div>
       </div>
-      <div class="copyright">© 2026 Рядом — Черногория. Демонстрационный проект.</div>
+      <div class="copyright" data-i18n="footer.copyright"></div>
     </div>
   </footer>
 
-  <nav class="mobile-bottom" aria-label="Быстрая навигация">
-    <button class="active" type="button" data-scroll="#top"><span>⌂</span>Главная</button>
-    <button type="button" data-scroll="#categories"><span>▦</span>Каталог</button>
-    <button type="button" id="mobileCreateBottom"><span>＋</span>Добавить</button>
-    <button type="button" id="mobileFavorites"><span>♡</span>Избранное</button>
+  <nav class="mobile-bottom" data-i18n-aria-label="mobileNav.label">
+    <button class="active" type="button" data-scroll="#top"><span>⌂</span><span data-i18n="mobileNav.home"></span></button>
+    <button type="button" data-scroll="#categories"><span>▦</span><span data-i18n="mobileNav.catalog"></span></button>
+    <button type="button" id="mobileCreateBottom"><span>＋</span><span data-i18n="mobileNav.add"></span></button>
+    <button type="button" id="mobileFavorites"><span>♡</span><span data-i18n="mobileNav.favorites"></span></button>
   </nav>
 
   <div class="modal-backdrop" id="createModal" role="dialog" aria-modal="true" aria-labelledby="createTitle">
     <div class="modal">
-      <div class="modal-head"><h3 id="createTitle">Новое объявление</h3><button class="close-btn" type="button" data-close="createModal" aria-label="Закрыть">×</button></div>
+      <div class="modal-head"><h3 id="createTitle" data-i18n="form.newListing"></h3><button class="close-btn" type="button" data-close="createModal" data-i18n-aria-label="form.close">×</button></div>
       <form id="newProductForm">
         <div class="form-grid">
-          <div class="form-field full"><label for="adTitle">Название объявления *</label><input id="adTitle" name="title" maxlength="200" placeholder="Например, мастер по ремонту" required></div>
-          <div class="form-field"><label for="adPrice">Цена (€) *</label><input id="adPrice" name="price" type="number" min="0" step="0.01" placeholder="0" required></div>
-          <div class="form-field"><label for="adCity">Город *</label><select id="adCity" name="city" required><option value="">Выберите город</option><option>Bar</option><option>Budva</option><option>Podgorica</option><option>Kotor</option><option>Tivat</option><option>Herceg Novi</option><option>Ulcinj</option><option>Sutomore</option></select></div>
-          <div class="form-field full"><label for="adCategory">Категория *</label><select id="adCategory" name="category" required><option value="">Выберите категорию</option><option>Недвижимость</option><option>Транспорт</option><option>Электроника</option><option>Мебель</option><option>Товары для дома</option><option>Сантехника</option><option>Ремонт и строительство</option><option>Уборка</option><option>Перевозки</option><option>Другие услуги</option></select></div>
-          <div class="form-field full"><label for="adDescription">Описание *</label><textarea id="adDescription" name="description" maxlength="3000" rows="4" placeholder="Подробности предложения" required></textarea></div>
-          <div class="form-field full"><label for="adImage">Ссылка на фотографию</label><input id="adImage" name="image" type="url" placeholder="https://…"></div>
+          <div class="form-field full"><label for="adTitle"><span data-i18n="form.title"></span> *</label><input id="adTitle" name="title" maxlength="200" data-i18n-placeholder="form.titlePlaceholder" required></div>
+          <div class="form-field"><label for="adPrice"><span data-i18n="form.price"></span> *</label><input id="adPrice" name="price" type="number" min="0" step="0.01" placeholder="0" required></div>
+          <div class="form-field"><label for="adCity"><span data-i18n="form.city"></span> *</label><select id="adCity" name="city" required><option value="" data-i18n="form.chooseCity"></option><option>Bar</option><option>Budva</option><option>Podgorica</option><option>Kotor</option><option>Tivat</option><option>Herceg Novi</option><option>Ulcinj</option><option>Sutomore</option></select></div>
+          <div class="form-field full"><label for="adCategory"><span data-i18n="form.category"></span> *</label><select id="adCategory" name="category" required><option value="" data-i18n="form.chooseCategory"></option><option value="Недвижимость" data-i18n="categories.realEstate"></option><option value="Транспорт" data-i18n="categories.transport"></option><option value="Электроника" data-i18n="categories.electronics"></option><option value="Мебель" data-i18n="categories.furniture"></option><option value="Товары для дома" data-i18n="categories.homeGoods"></option><option value="Сантехника" data-i18n="categories.plumbing"></option><option value="Ремонт и строительство" data-i18n="categories.construction"></option><option value="Уборка" data-i18n="categories.cleaning"></option><option value="Перевозки" data-i18n="categories.transportation"></option><option value="Другие услуги" data-i18n="categories.otherServices"></option></select></div>
+          <div class="form-field full"><label for="adDescription"><span data-i18n="form.description"></span> *</label><textarea id="adDescription" name="description" maxlength="3000" rows="4" data-i18n-placeholder="form.descriptionPlaceholder" required></textarea></div>
+          <div class="form-field full"><label for="adImage" data-i18n="form.image"></label><input id="adImage" name="image" type="url" placeholder="https://…"></div>
         </div>
         <p class="form-message" id="formMessage" role="status"></p>
-        <div class="modal-actions"><button class="secondary-btn" type="button" data-close="createModal">Отмена</button><button class="primary-btn gold-btn" type="submit" id="submitAd">Опубликовать</button></div>
+        <div class="modal-actions"><button class="secondary-btn" type="button" data-close="createModal"><span data-i18n="form.cancel"></span></button><button class="primary-btn gold-btn" type="submit" id="submitAd"><span data-i18n="form.publish"></span></button></div>
       </form>
     </div>
   </div>
 
   <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <div class="modal">
-      <div class="modal-head"><h3 id="detailTitle">Объявление</h3><button class="close-btn" type="button" data-close="detailModal" aria-label="Закрыть">×</button></div>
+      <div class="modal-head"><h3 id="detailTitle" data-i18n="modal.detailTitle"></h3><button class="close-btn" type="button" data-close="detailModal" data-i18n-aria-label="form.close">×</button></div>
       <div id="detailContent"></div>
     </div>
   </div>
@@ -156,32 +161,33 @@
   <div class="modal-backdrop" id="charterModal" role="dialog" aria-modal="true" aria-labelledby="charterTitle">
     <div class="modal">
       <div class="modal-head">
-        <h3 id="charterTitle">Устав сообщества «Рядом»</h3>
+        <h3 id="charterTitle" data-i18n="charter.title"></h3>
       </div>
       <div class="charter-copy">
-        <p><strong>Устав участника маркетплейса «Рядом — Черногория»</strong></p>
-        <p>Платформа объединяет людей, которые размещают объявления, предлагают товары и услуги и договариваются напрямую.</p>
+        <p><strong data-i18n="charter.introTitle"></strong></p>
+        <p data-i18n="charter.intro"></p>
         <ol>
-          <li><strong>Отвечайте на обращения.</strong> Если вы получили отклик на объявление или сами откликнулись на предложение, постарайтесь ответить в течение 4 часов с 08:00 до 22:00 по времени Черногории. Короткое сообщение о том, что предложение уже неактуально, тоже считается ответом.</li>
-          <li><strong>Обновляйте объявления.</strong> Если товар продан, места заняты или услуга больше недоступна, своевременно закройте или удалите объявление.</li>
-          <li><strong>Общайтесь уважительно.</strong> Запрещены оскорбления, спам, обман и изменение согласованной цены после достижения договорённости.</li>
-          <li><strong>Соблюдайте закон.</strong> Совместные поездки допускаются для разделения личных расходов, а не для нелегальной коммерческой перевозки. Запрещены незаконный обмен валюты и другие противоправные предложения.</li>
-          <li><strong>Соблюдайте договорённости.</strong> Игнорирование собеседников, неявка без предупреждения и нарушения правил могут привести к удалению объявления или ограничению доступа.</li>
+          <li><strong data-i18n="charter.rule1Title"></strong> <span data-i18n="charter.rule1Text"></span></li>
+          <li><strong data-i18n="charter.rule2Title"></strong> <span data-i18n="charter.rule2Text"></span></li>
+          <li><strong data-i18n="charter.rule3Title"></strong> <span data-i18n="charter.rule3Text"></span></li>
+          <li><strong data-i18n="charter.rule4Title"></strong> <span data-i18n="charter.rule4Text"></span></li>
+          <li><strong data-i18n="charter.rule5Title"></strong> <span data-i18n="charter.rule5Text"></span></li>
         </ol>
-        <p>На пилотном этапе соблюдение правила ответа контролируется вручную. Автоматические напоминания и временное скрытие объявлений могут появиться на следующих этапах.</p>
-        <p>Оператор платформы: SVARMASTER DOO, Черногория, PIB 03566161.</p>
-        <p>Версия Устава: v1.1-2026-12.</p>
+        <p data-i18n="charter.pilot"></p>
+        <p data-i18n="charter.operator"></p>
+        <p data-i18n="charter.version"></p>
       </div>
       <label class="charter-check">
         <input type="checkbox" id="charterCheckbox">
-        <span>Я прочитал(а) Устав и принимаю его условия.</span>
+        <span data-i18n="charter.checkbox"></span>
       </label>
       <p class="form-message" id="charterMessage" role="status"></p>
       <div class="modal-actions">
-        <button class="primary-btn gold-btn" id="acceptCharter" type="button" disabled>Принимаю Устав</button>
+        <button class="primary-btn gold-btn" id="acceptCharter" type="button" data-i18n="app.acceptCharter" disabled></button>
       </div>
     </div>
   </div>
+  <script src="/js/i18n.js" defer></script>
   <script src="/js/app.js" defer></script>
 </body>
 </html>

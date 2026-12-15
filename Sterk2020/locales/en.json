@@ -1,0 +1,213 @@
+{
+  "meta": {
+    "title": "Nearby — Montenegro",
+    "description": "A marketplace for goods, services and opportunities in Montenegro."
+  },
+  "common": {
+    "home": "Home",
+    "catalog": "Catalog",
+    "listings": "Listings",
+    "about": "About",
+    "favorites": "Favorites",
+    "add": "Add",
+    "addListing": "Add listing",
+    "placeListing": "Post an ad",
+    "close": "Close",
+    "cancel": "Cancel",
+    "search": "Search",
+    "country": "Montenegro",
+    "details": "Details",
+    "allListings": "All listings",
+    "clearFilters": "Clear filters",
+    "chooseCity": "Choose a city",
+    "allCountry": "All Montenegro"
+  },
+  "navigation": {
+    "main": "Home",
+    "catalog": "Catalog",
+    "listings": "Listings",
+    "about": "About",
+    "favorites": "Favorites",
+    "contact": "Contact",
+    "quick": "Quick navigation",
+    "brand": "Nearby — Montenegro",
+    "brandMark": "N",
+    "brandName": "Nearby",
+    "brandSub": "Montenegro marketplace"
+  },
+  "hero": {
+    "eyebrow": "GOODS, SERVICES AND OPPORTUNITIES",
+    "title": "Everything you need is nearby",
+    "subtitle": "Discover Montenegro with us",
+    "description": "Find products, services and opportunities across Montenegro.",
+    "note": "A convenient place to find what you need and offer what you do.",
+    "find": "Find what you need",
+    "people": "Connect with people nearby"
+  },
+  "search": {
+    "placeholder": "What are you looking for?",
+    "ariaLabel": "Search listings",
+    "popularCities": "Popular cities"
+  },
+  "categories": {
+    "eyebrow": "EXPLORE",
+    "title": "Categories",
+    "description": "Choose a category to find what you need.",
+    "realEstate": "Real estate",
+    "realEstateDescription": "Apartments, houses and commercial property",
+    "transport": "Transport",
+    "transportDescription": "Cars, motorcycles and other vehicles",
+    "electronics": "Electronics",
+    "electronicsDescription": "Phones, computers and appliances",
+    "furniture": "Furniture",
+    "furnitureDescription": "Furniture for home and office",
+    "homeGoods": "Home goods",
+    "homeGoodsDescription": "Household items and accessories",
+    "plumbing": "Plumbing",
+    "plumbingDescription": "Plumbing equipment and services",
+    "construction": "Construction and renovation",
+    "constructionDescription": "Building materials and renovation services",
+    "cleaning": "Cleaning",
+    "cleaningDescription": "Cleaning services",
+    "transportation": "Moving and transportation",
+    "transportationDescription": "Cargo and passenger transportation",
+    "otherServices": "Other services",
+    "otherServicesDescription": "Various services and offers"
+  },
+  "listings": {
+    "eyebrow": "SELECTED FOR YOU",
+    "heading": "Latest listings",
+    "description": "Interesting offers from people and businesses nearby",
+    "clearFilters": "Clear filters",
+    "loadingCatalog": "Loading catalog…",
+    "loadingListings": "Loading listings…"
+  },
+  "banner": {
+    "eyebrow": "YOUR OPPORTUNITIES",
+    "title": "Offer something. Find something.",
+    "description": "Publish your listing and connect with people across Montenegro."
+  },
+  "trust": {
+    "nearby": "Everything nearby",
+    "nearbyDescription": "Listings from cities across Montenegro",
+    "simple": "Simple and clear",
+    "simpleDescription": "Convenient search and categories",
+    "save": "Save what matters",
+    "saveDescription": "Your favorite offers close at hand"
+  },
+  "footer": {
+    "description": "Useful things nearby. A marketplace for products, services and opportunities in Montenegro.",
+    "catalog": "Catalog",
+    "listings": "Listings",
+    "about": "About the project",
+    "contact": "Contact",
+    "copyright": "© 2026 Рядом — Черногория. Demo project."
+  },
+  "form": {
+    "newListing": "New listing",
+    "title": "Listing title",
+    "titlePlaceholder": "For example, repair specialist",
+    "price": "Price (€)",
+    "city": "City",
+    "chooseCity": "Choose a city",
+    "category": "Category",
+    "chooseCategory": "Choose a category",
+    "description": "Description",
+    "descriptionPlaceholder": "Offer details",
+    "image": "Photo link",
+    "cancel": "Cancel",
+    "publish": "Publish",
+    "close": "Close"
+  },
+  "charter": {
+    "title": "Ryadom Community Charter",
+    "introTitle": "Charter for users of the Ryadom — Montenegro marketplace",
+    "intro": "The platform brings together people who publish listings, offer products and services, and make arrangements directly.",
+    "rule1Title": "Respond to enquiries.",
+    "rule1Text": "If someone responds to your listing, or you respond to an offer, try to reply within 4 hours between 08:00 and 22:00 Montenegro time. A short message explaining that an offer is no longer available also counts as a response.",
+    "rule2Title": "Keep listings up to date.",
+    "rule2Text": "If an item has been sold, places are filled, or a service is no longer available, close or delete the listing promptly.",
+    "rule3Title": "Communicate respectfully.",
+    "rule3Text": "Insults, spam, deception, and changing an agreed price after an agreement has been reached are prohibited.",
+    "rule4Title": "Obey the law.",
+    "rule4Text": "Shared rides are permitted for splitting personal expenses, not for illegal commercial transport. Illegal currency exchange and other unlawful offers are prohibited.",
+    "rule5Title": "Honour your agreements.",
+    "rule5Text": "Ignoring other users, failing to show up without notice, and breaking the rules may result in a listing being removed or access being restricted.",
+    "pilot": "During the pilot stage, compliance with the response rule is monitored manually. Automatic reminders and temporary hiding of listings may be introduced in later stages.",
+    "operator": "Platform operator: SVARMASTER DOO, Montenegro, PIB 03566161.",
+    "version": "Charter version: v1.1-2026-12.",
+    "checkbox": "I have read the Charter and accept its terms."
+  },
+  "auth": {
+    "login": "Sign in",
+    "logout": "Sign out",
+    "account": "My account",
+    "logoutTitle": "Sign out",
+    "restricted": "Access restricted",
+    "checkError": "Could not verify your account.",
+    "logoutError": "Could not sign out.",
+    "charterError": "You must accept the Charter first."
+  },
+  "details": {
+    "title": "Listing details",
+    "descriptionFallback": "No description provided."
+  },
+  "messages": {
+    "catalogError": "Could not load categories.",
+    "listingsError": "Could not load listings.",
+    "invalidCatalog": "Invalid category data.",
+    "publishError": "An error occurred while publishing."
+  },
+  "app": {
+    "listingCountOne": "listing",
+    "listingCountMany": "listings",
+    "favoritesHeading": "Favorite listings",
+    "freshHeading": "Latest listings",
+    "activeFavorite": "Favorites",
+    "emptyTitle": "Nothing found yet",
+    "emptyText": "Try changing your search or clearing the filters.",
+    "loading": "Connecting to the catalog…",
+    "loadError": "Could not load listings",
+    "loadErrorHelp": "Check the PM-42 backend and the /api/products and /api/listings routes.",
+    "addFavorite": "Add to favorites",
+    "details": "More details →",
+    "country": "Montenegro",
+    "loginTelegram": "Sign in with Telegram",
+    "logout": "Sign out",
+    "account": "Account",
+    "logoutTitle": "Sign out of your account",
+    "blocked": "Account access is restricted. Posting listings is unavailable.",
+    "logoutError": "Could not end the session",
+    "saving": "Saving…",
+    "acceptCharter": "Accept the Charter",
+    "acceptError": "Could not accept the Charter",
+    "publishLoading": "Publishing…",
+    "publishError": "Could not publish the listing",
+    "published": "Listing successfully added.",
+    "publish": "Publish",
+    "error": "Error: ",
+    "detailDescription": "Contact the listing author for more information."
+  },
+  "sort": {
+    "label": "Sort",
+    "new": "Newest first",
+    "priceAsc": "Lowest price first",
+    "priceDesc": "Highest price first"
+  },
+  "promo": {
+    "eyebrow": "YOUR OFFER STARTS HERE",
+    "title": "Have something to offer?",
+    "description": "Post a listing and find buyers, clients or the right people in Montenegro.",
+    "add": "Add a listing"
+  },
+  "mobileNav": {
+    "label": "Quick navigation",
+    "home": "Home",
+    "catalog": "Catalog",
+    "add": "Add",
+    "favorites": "Favorites"
+  },
+  "modal": {
+    "detailTitle": "Listing"
+  }
+}

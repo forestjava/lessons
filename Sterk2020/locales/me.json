@@ -1,0 +1,213 @@
+{
+  "meta": {
+    "title": "Blizu — Crna Gora | Marketplace",
+    "description": "Blizu — marketplace proizvoda, usluga i oglasa u Crnoj Gori."
+  },
+  "common": {
+    "home": "Početna",
+    "catalog": "Katalog",
+    "listings": "Oglasi",
+    "about": "O nama",
+    "favorites": "Omiljeno",
+    "add": "Dodaj",
+    "addListing": "Dodaj oglas",
+    "placeListing": "Objavi oglas",
+    "close": "Zatvori",
+    "cancel": "Otkaži",
+    "search": "Pretraži oglase",
+    "country": "Crna Gora",
+    "details": "Detaljnije",
+    "allListings": "Svi oglasi",
+    "clearFilters": "Poništi filtere",
+    "chooseCity": "Izaberite grad",
+    "allCountry": "Cijela Crna Gora"
+  },
+  "navigation": {
+    "main": "Početna",
+    "catalog": "Katalog",
+    "listings": "Oglasi",
+    "about": "O nama",
+    "favorites": "Omiljeno",
+    "contact": "Kontakt",
+    "quick": "Brza navigacija",
+    "brand": "Blizu — početna",
+    "brandMark": "B",
+    "brandName": "blizu.",
+    "brandSub": "CRNA GORA"
+  },
+  "hero": {
+    "eyebrow": "MARKETPLACE CRNE GORE",
+    "title": "Dobra otkrića.",
+    "subtitle": "Bliže nego što mislite.",
+    "description": "Proizvodi, usluge i prilike od ljudi u vašoj blizini. Pronađite ono što vam treba u svom gradu — lako i jednostavno.",
+    "note": "Jedan marketplace za život u Crnoj Gori",
+    "find": "Pronađite svoje.",
+    "people": "Ljudi · Proizvodi · Usluge"
+  },
+  "search": {
+    "placeholder": "Šta tražimo? Npr. stan, majstor, bicikl",
+    "ariaLabel": "Pretraga oglasa",
+    "popularCities": "POPULARNI GRADOVI"
+  },
+  "categories": {
+    "eyebrow": "LAKO PRONAĐITE ŠTA VAM TREBA",
+    "title": "Istražite kategorije",
+    "description": "Izaberite oblast — prikazaćemo odgovarajuće ponude",
+    "realEstate": "Nekretnine",
+    "realEstateDescription": "Izdavanje i prodaja",
+    "transport": "Prevoz",
+    "transportDescription": "Automobili i oprema",
+    "electronics": "Elektronika",
+    "electronicsDescription": "Uređaji i tehnika",
+    "furniture": "Namještaj",
+    "furnitureDescription": "Za dom i kancelariju",
+    "homeGoods": "Proizvodi za dom",
+    "homeGoodsDescription": "Sve za udobnost",
+    "plumbing": "Vodoinstalacije",
+    "plumbingDescription": "Montaža i popravke",
+    "construction": "Renoviranje i gradnja",
+    "constructionDescription": "Majstori i materijali",
+    "cleaning": "Čišćenje",
+    "cleaningDescription": "Čistoća i urednost",
+    "transportation": "Selidbe i dostava",
+    "transportationDescription": "Dostava i preseljenja",
+    "otherServices": "Ostale usluge",
+    "otherServicesDescription": "Pomoć u blizini"
+  },
+  "listings": {
+    "eyebrow": "IZDVAJAMO ZA VAS",
+    "heading": "Najnoviji oglasi",
+    "description": "Zanimljive ponude ljudi i kompanija u vašoj blizini",
+    "clearFilters": "Poništi filtere",
+    "loadingCatalog": "Učitavanje kataloga…",
+    "loadingListings": "Učitavanje oglasa…"
+  },
+  "banner": {
+    "eyebrow": "VAŠ OGLAS JE OVDJE",
+    "title": "Imate nešto da ponudite?",
+    "description": "Objavite oglas i pronađite kupce, klijente ili ljude koji vam trebaju u Crnoj Gori."
+  },
+  "trust": {
+    "nearby": "Sve je blizu",
+    "nearbyDescription": "Oglasi iz gradova Crne Gore",
+    "simple": "Jednostavno i jasno",
+    "simpleDescription": "Praktična pretraga i kategorije",
+    "save": "Sačuvajte važno",
+    "saveDescription": "Omiljene ponude uvijek pri ruci"
+  },
+  "footer": {
+    "description": "Korisno u blizini. Marketplace proizvoda, usluga i mogućnosti za život u Crnoj Gori.",
+    "catalog": "Katalog",
+    "listings": "Oglasi",
+    "about": "O projektu",
+    "contact": "Kontakt",
+    "copyright": "© 2026 Рядом — Черногория. Demo projekat."
+  },
+  "form": {
+    "newListing": "Novi oglas",
+    "title": "Naziv oglasa",
+    "titlePlaceholder": "Na primjer, majstor za popravke",
+    "price": "Cijena (€)",
+    "city": "Grad",
+    "chooseCity": "Izaberite grad",
+    "category": "Kategorija",
+    "chooseCategory": "Izaberite kategoriju",
+    "description": "Opis",
+    "descriptionPlaceholder": "Detalji ponude",
+    "image": "Link do fotografije",
+    "cancel": "Otkaži",
+    "publish": "Objavi",
+    "close": "Zatvori"
+  },
+  "charter": {
+    "title": "Povelja zajednice „Рядом“",
+    "introTitle": "Povelja korisnika marketplace platforme „Рядом — Черногория“",
+    "intro": "Platforma povezuje ljude koji objavljuju oglase, nude proizvode i usluge i direktno se dogovaraju.",
+    "rule1Title": "Odgovarajte na upite.",
+    "rule1Text": "Ako dobijete odgovor na svoj oglas ili se sami javite na ponudu, potrudite se da odgovorite u roku od 4 sata, u periodu od 08:00 do 22:00 po vremenu u Crnoj Gori. Kratka poruka da ponuda više nije aktuelna takođe se računa kao odgovor.",
+    "rule2Title": "Ažurirajte oglase.",
+    "rule2Text": "Ako je proizvod prodat, mjesta su popunjena ili usluga više nije dostupna, blagovremeno zatvorite ili obrišite oglas.",
+    "rule3Title": "Komunicirajte s poštovanjem.",
+    "rule3Text": "Zabranjeni su uvrede, spam, obmana i promjena dogovorene cijene nakon postizanja dogovora.",
+    "rule4Title": "Poštujte zakon.",
+    "rule4Text": "Zajedničke vožnje dozvoljene su radi podjele ličnih troškova, a ne radi nezakonitog komercijalnog prevoza. Zabranjeni su nezakonita razmjena valuta i druge protivpravne ponude.",
+    "rule5Title": "Poštujte dogovore.",
+    "rule5Text": "Ignorisanje sagovornika, nedolazak bez prethodnog obavještenja i kršenje pravila mogu dovesti do uklanjanja oglasa ili ograničenja pristupa.",
+    "pilot": "Tokom pilot-faze poštovanje pravila o odgovaranju kontroliše se ručno. Automatski podsjetnici i privremeno sakrivanje oglasa mogu biti uvedeni u narednim fazama.",
+    "operator": "Operator platforme: SVARMASTER DOO, Crna Gora, PIB 03566161.",
+    "version": "Verzija Povelje: v1.1-2026-12.",
+    "checkbox": "Pročitao/la sam Povelju i prihvatam njene uslove."
+  },
+  "auth": {
+    "login": "Prijava putem Telegrama",
+    "logout": "Odjavi se",
+    "account": "Nalog",
+    "logoutTitle": "Odjava sa naloga",
+    "restricted": "Pristup nalogu je ograničen. Objavljivanje oglasa nije dostupno.",
+    "checkError": "Provjera prijave nije uspjela:",
+    "logoutError": "Odjava nije uspjela",
+    "charterError": "Prihvatanje Pravila nije uspjelo"
+  },
+  "details": {
+    "title": "Oglas",
+    "descriptionFallback": "Kontaktirajte autora oglasa za više detalja."
+  },
+  "messages": {
+    "catalogError": "Katalog: HTTP ",
+    "listingsError": "Oglasi: HTTP ",
+    "invalidCatalog": "Neispravan format odgovora kataloga",
+    "publishError": "Objavljivanje oglasa nije uspjelo"
+  },
+  "app": {
+    "listingCountOne": "oglas",
+    "listingCountMany": "oglasa",
+    "favoritesHeading": "Omiljeni oglasi",
+    "freshHeading": "Najnoviji oglasi",
+    "activeFavorite": "Omiljeno",
+    "emptyTitle": "Još ništa nije pronađeno",
+    "emptyText": "Pokušajte da promijenite pretragu ili uklonite filtere.",
+    "loading": "Povezivanje sa katalogom…",
+    "loadError": "Nije moguće učitati oglase",
+    "loadErrorHelp": "Provjerite PM-42 backend i rute /api/products i /api/listings.",
+    "addFavorite": "Dodaj u omiljene",
+    "details": "Detaljnije →",
+    "country": "Crna Gora",
+    "loginTelegram": "Prijava putem Telegrama",
+    "logout": "Odjava",
+    "account": "Nalog",
+    "logoutTitle": "Odjavite se sa naloga",
+    "blocked": "Pristup nalogu je ograničen. Objavljivanje oglasa nije dostupno.",
+    "logoutError": "Odjava nije uspjela",
+    "saving": "Čuvanje…",
+    "acceptCharter": "Prihvatam Povelju",
+    "acceptError": "Prihvatanje Povelje nije uspjelo",
+    "publishLoading": "Objavljivanje…",
+    "publishError": "Objavljivanje oglasa nije uspjelo",
+    "published": "Oglas je uspješno objavljen.",
+    "publish": "Objavi",
+    "error": "Greška: ",
+    "detailDescription": "Kontaktirajte autora oglasa za više informacija."
+  },
+  "sort": {
+    "label": "Sortiranje",
+    "new": "Najnovije prvo",
+    "priceAsc": "Prvo najjeftinije",
+    "priceDesc": "Prvo najskuplje"
+  },
+  "promo": {
+    "eyebrow": "VAŠA PONUDA JE OVDJE",
+    "title": "Imate nešto da ponudite?",
+    "description": "Objavite oglas i pronađite kupce, klijente ili prave ljude u Crnoj Gori.",
+    "add": "Dodaj oglas"
+  },
+  "mobileNav": {
+    "label": "Brza navigacija",
+    "home": "Početna",
+    "catalog": "Katalog",
+    "add": "Dodaj",
+    "favorites": "Omiljeno"
+  },
+  "modal": {
+    "detailTitle": "Oglas"
+  }
+}
