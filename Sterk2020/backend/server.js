@@ -31,7 +31,7 @@ const pool = new Pool({
   port: Number(process.env.DB_PORT || 5432),
   database: process.env.DB_NAME || 'sterk2020',
   user: process.env.DB_USER || 'sterkuser',
-  password: process.env.DB_PASSWORD || 'sterkpass'
+  password: process.env.DB_PASSWORD
 });
 
 function send(res, status, data) {
