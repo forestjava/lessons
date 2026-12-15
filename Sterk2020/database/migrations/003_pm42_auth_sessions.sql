@@ -1,13 +1,22 @@
-BEGIN;
-
 ALTER TABLE users
-    DROP CONSTRAINT users_status_check;
+    DROP CONSTRAINT IF EXISTS users_status_check;
 
-ALTER TABLE users
-    ADD CONSTRAINT users_status_check
-    CHECK (status IN ('pending_charter', 'active', 'blocked'));
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conname = 'users_status_check'
+          AND conrelid = 'users'::regclass
+    ) THEN
+        ALTER TABLE users
+            ADD CONSTRAINT users_status_check
+            CHECK (status IN ('pending_charter', 'active', 'blocked'));
+    END IF;
+END
+$$;
 
-CREATE TABLE auth_sessions (
+CREATE TABLE IF NOT EXISTS auth_sessions (
     id BIGSERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     token_hash TEXT NOT NULL UNIQUE,
@@ -16,13 +25,5 @@ CREATE TABLE auth_sessions (
     revoked_at TIMESTAMPTZ
 );
 
-CREATE INDEX idx_auth_sessions_user
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_user
     ON auth_sessions (user_id, expires_at DESC);
-
-GRANT SELECT, INSERT, UPDATE, DELETE
-    ON auth_sessions TO sterkuser;
-
-GRANT USAGE, SELECT, UPDATE
-    ON SEQUENCE auth_sessions_id_seq TO sterkuser;
-
-COMMIT;
