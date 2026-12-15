@@ -3,14 +3,14 @@ services:
     image: postgres:16-alpine
     container_name: sterk2020-db
     environment:
-      POSTGRES_DB: sterk2020
-      POSTGRES_USER: sterkuser
-      POSTGRES_PASSWORD: sterkpass
+      POSTGRES_DB: ${DB_NAME:-sterk2020}
+      POSTGRES_USER: ${DB_USER:-sterkuser}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sterkuser -d sterk2020"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sterkuser} -d ${DB_NAME:-sterk2020}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -23,14 +23,20 @@ services:
     environment:
       DB_HOST: db
       DB_PORT: 5432
-      DB_NAME: sterk2020
-      DB_USER: sterkuser
-      DB_PASSWORD: sterkpass
+      DB_NAME: ${DB_NAME:-sterk2020}
+      DB_USER: ${DB_USER:-sterkuser}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      TELEGRAM_CLIENT_ID: ${TELEGRAM_CLIENT_ID:?Set TELEGRAM_CLIENT_ID in .env}
+      TELEGRAM_CLIENT_SECRET: ${TELEGRAM_CLIENT_SECRET:?Set TELEGRAM_CLIENT_SECRET in .env}
+      TELEGRAM_REDIRECT_URI: ${TELEGRAM_REDIRECT_URI:?Set TELEGRAM_REDIRECT_URI in .env}
     depends_on:
       db:
         condition: service_healthy
+
   frontend:
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     container_name: sterk2020-frontend
     ports:
       - "8080:80"
@@ -39,4 +45,3 @@ services:
 
 volumes:
   postgres_data:
-
