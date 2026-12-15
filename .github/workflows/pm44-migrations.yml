@@ -1,0 +1,236 @@
+name: PM-44 isolated migration test
+
+on:
+  push:
+    branches:
+      - pm-44-migration-safety
+  workflow_dispatch:
+
+jobs:
+  fresh-database-and-image-build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sterk2020_test
+          POSTGRES_USER: sterkuser
+          POSTGRES_PASSWORD: migration-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sterkuser -d sterk2020_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: sterk2020_test
+      DB_USER: sterkuser
+      DB_PASSWORD: migration-test-only
+      TELEGRAM_CLIENT_ID: test-client-id
+      TELEGRAM_CLIENT_SECRET: test-client-secret
+      TELEGRAM_REDIRECT_URI: http://localhost:3000/api/auth/telegram/callback
+
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install backend dependencies
+        run: npm ci --prefix Sterk2020/backend
+
+      - name: Initialize a disposable empty database
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql \
+            --host "$DB_HOST" --port "$DB_PORT" \
+            --username "$DB_USER" --dbname "$DB_NAME" \
+            --set ON_ERROR_STOP=1 \
+            --file Sterk2020/database/init.sql
+
+      - name: Apply all migrations
+        run: node Sterk2020/backend/migrate.js
+
+      - name: Verify required schema
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql \
+            --host "$DB_HOST" --port "$DB_PORT" \
+            --username "$DB_USER" --dbname "$DB_NAME" \
+            --set ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF to_regclass('public.users') IS NULL
+              OR to_regclass('public.listings') IS NULL
+              OR to_regclass('public.auth_sessions') IS NULL
+              OR to_regclass('public.auth_login_states') IS NULL
+              OR to_regclass('public.charter_acceptances') IS NULL
+              OR to_regclass('public.schema_migrations') IS NULL THEN
+              RAISE EXCEPTION 'One or more required tables are missing';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = 'users'
+                AND column_name = 'telegram_subject'
+            ) THEN
+              RAISE EXCEPTION 'users.telegram_subject is missing';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = 'auth_sessions'
+                AND column_name = 'auth_provider'
+                AND is_nullable = 'NO'
+            ) THEN
+              RAISE EXCEPTION 'auth_sessions.auth_provider is missing or nullable';
+            END IF;
+          END
+          $$;
+          SQL
+
+      - name: Verify migration rerun is idempotent
+        run: node Sterk2020/backend/migrate.js
+
+      - name: Build backend and frontend Docker images
+        run: docker compose -f Sterk2020/docker-compose.yml build backend frontend
+
+
+  upgrade-existing-database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sterk2020_upgrade_test
+          POSTGRES_USER: sterkuser
+          POSTGRES_PASSWORD: migration-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sterkuser -d sterk2020_upgrade_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: sterk2020_upgrade_test
+      DB_USER: sterkuser
+      DB_PASSWORD: migration-test-only
+      TELEGRAM_CLIENT_ID: test-client-id
+      TELEGRAM_CLIENT_SECRET: test-client-secret
+      TELEGRAM_REDIRECT_URI: http://localhost:3000/api/auth/telegram/callback
+
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install backend dependencies
+        run: npm ci --prefix Sterk2020/backend
+
+      - name: Create a legacy database with representative data
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql \
+            --host "$DB_HOST" --port "$DB_PORT" \
+            --username "$DB_USER" --dbname "$DB_NAME" \
+            --set ON_ERROR_STOP=1 \
+            --file Sterk2020/database/init.sql
+
+          PGPASSWORD="$DB_PASSWORD" psql \
+            --host "$DB_HOST" --port "$DB_PORT" \
+            --username "$DB_USER" --dbname "$DB_NAME" \
+            --set ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO users (id, name, city, contact, status)
+          VALUES (10, 'Synthetic legacy user', 'Bar', 'legacy-test@example.invalid', 'active');
+
+          SELECT setval(pg_get_serial_sequence('users', 'id'), 10, true);
+
+          INSERT INTO listings
+            (id, author_id, category, title, description, price, city, status)
+          VALUES
+            (40, 10, 'other', 'Synthetic legacy listing', 'Migration test fixture', 12, 'Bar', 'active');
+
+          CREATE TABLE auth_sessions (
+            id BIGSERIAL PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            token_hash TEXT NOT NULL UNIQUE,
+            expires_at TIMESTAMPTZ NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            revoked_at TIMESTAMPTZ,
+            auth_provider TEXT
+          );
+
+          INSERT INTO auth_sessions
+            (user_id, token_hash, expires_at, auth_provider)
+          VALUES
+            (10, 'synthetic-legacy-session-hash', NOW() + INTERVAL '1 day', 'telegram');
+          SQL
+
+      - name: Apply migrations to populated legacy database
+        run: node Sterk2020/backend/migrate.js
+
+      - name: Verify legacy data preservation and shared IDs
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql \
+            --host "$DB_HOST" --port "$DB_PORT" \
+            --username "$DB_USER" --dbname "$DB_NAME" \
+            --set ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          DECLARE
+            migration_count INTEGER;
+            session_count INTEGER;
+            product_id INTEGER;
+            listing_id INTEGER;
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM users WHERE id = 10 AND name = 'Synthetic legacy user') THEN
+              RAISE EXCEPTION 'Legacy user was not preserved';
+            END IF;
+
+            IF NOT EXISTS (SELECT 1 FROM listings WHERE id = 40 AND title = 'Synthetic legacy listing') THEN
+              RAISE EXCEPTION 'Legacy listing was not preserved';
+            END IF;
+
+            SELECT COUNT(*) INTO session_count
+            FROM auth_sessions
+            WHERE user_id = 10 AND auth_provider = 'telegram';
+            IF session_count <> 1 THEN
+              RAISE EXCEPTION 'Legacy auth session was not preserved';
+            END IF;
+
+            SELECT COUNT(*) INTO migration_count FROM schema_migrations;
+            IF migration_count <> 9 THEN
+              RAISE EXCEPTION 'Expected 9 migration records, found %', migration_count;
+            END IF;
+
+            INSERT INTO products (title, price, city, category)
+            VALUES ('Synthetic sequence probe', 1, 'Bar', 'test')
+            RETURNING id INTO product_id;
+
+            INSERT INTO listings (author_id, category, title, description, price, city)
+            VALUES (10, 'test', 'Synthetic sequence probe', 'test', 1, 'Bar')
+            RETURNING id INTO listing_id;
+
+            IF product_id <> 41 OR listing_id <> 42 THEN
+              RAISE EXCEPTION 'Shared sequence returned unexpected IDs: product %, listing %',
+                product_id, listing_id;
+            END IF;
+          END
+          $$;
+          SQL
+
+      - name: Verify migration rerun on populated database
+        run: node Sterk2020/backend/migrate.js
