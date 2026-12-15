@@ -1,0 +1,103 @@
+name: PM-44 isolated migration test
+
+on:
+  push:
+    branches:
+      - pm-44-migration-safety
+  workflow_dispatch:
+
+jobs:
+  fresh-database-and-image-build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sterk2020_test
+          POSTGRES_USER: sterkuser
+          POSTGRES_PASSWORD: migration-test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U sterkuser -d sterk2020_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: sterk2020_test
+      DB_USER: sterkuser
+      DB_PASSWORD: migration-test-only
+      TELEGRAM_CLIENT_ID: test-client-id
+      TELEGRAM_CLIENT_SECRET: test-client-secret
+      TELEGRAM_REDIRECT_URI: http://localhost:3000/api/auth/telegram/callback
+
+    steps:
+      - name: Checkout isolated branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install backend dependencies
+        run: npm ci --prefix Sterk2020/backend
+
+      - name: Initialize a disposable empty database
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql \
+            --host "$DB_HOST" --port "$DB_PORT" \
+            --username "$DB_USER" --dbname "$DB_NAME" \
+            --set ON_ERROR_STOP=1 \
+            --file Sterk2020/database/init.sql
+
+      - name: Apply all migrations
+        run: node Sterk2020/backend/migrate.js
+
+      - name: Verify required schema
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql \
+            --host "$DB_HOST" --port "$DB_PORT" \
+            --username "$DB_USER" --dbname "$DB_NAME" \
+            --set ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF to_regclass('public.users') IS NULL
+              OR to_regclass('public.listings') IS NULL
+              OR to_regclass('public.auth_sessions') IS NULL
+              OR to_regclass('public.auth_login_states') IS NULL
+              OR to_regclass('public.charter_acceptances') IS NULL
+              OR to_regclass('public.schema_migrations') IS NULL THEN
+              RAISE EXCEPTION 'One or more required tables are missing';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = 'users'
+                AND column_name = 'telegram_subject'
+            ) THEN
+              RAISE EXCEPTION 'users.telegram_subject is missing';
+            END IF;
+
+            IF NOT EXISTS (
+              SELECT 1 FROM information_schema.columns
+              WHERE table_schema = 'public'
+                AND table_name = 'auth_sessions'
+                AND column_name = 'auth_provider'
+                AND is_nullable = 'NO'
+            ) THEN
+              RAISE EXCEPTION 'auth_sessions.auth_provider is missing or nullable';
+            END IF;
+          END
+          $$;
+          SQL
+
+      - name: Verify migration rerun is idempotent
+        run: node Sterk2020/backend/migrate.js
+
+      - name: Build backend and frontend Docker images
+        run: docker compose -f Sterk2020/docker-compose.yml build backend frontend
