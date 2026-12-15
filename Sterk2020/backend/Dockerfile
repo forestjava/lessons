@@ -9,4 +9,4 @@ COPY . .
 
 EXPOSE 3000
 
-CMD ["node", "server.pm42.js"]
+CMD ["node", "server.js"]
