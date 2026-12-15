@@ -29,10 +29,4 @@ CREATE TABLE IF NOT EXISTS charter_acceptances (
 CREATE INDEX IF NOT EXISTS idx_charter_acceptances_user
     ON charter_acceptances (user_id, accepted_at DESC);
 
-GRANT SELECT, INSERT, UPDATE, DELETE
-    ON charter_acceptances TO sterkuser;
-
-GRANT USAGE, SELECT, UPDATE
-    ON SEQUENCE charter_acceptances_id_seq TO sterkuser;
-
 COMMIT;
