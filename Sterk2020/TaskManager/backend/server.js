@@ -258,7 +258,7 @@ const server = http.createServer(async (req, res) => {
       if (error) return send(res, 400, { error });
       const result = await createTask(data);
       if (result.error) return send(res, 400, { error: result.error });
-      await notifyTask(result.task, 'created');
+      void notifyTask(result.task, 'created').catch(error => console.error('Push notification processing failed:', error));
       return send(res, 201, result.task);
     }
 
@@ -269,7 +269,7 @@ const server = http.createServer(async (req, res) => {
       const result = await updateTask(parts[2], data);
       if (result.notFound) return send(res, 404, { error: 'Task not found' });
       if (result.error) return send(res, 400, { error: result.error });
-      await notifyTask(result.task, 'updated');
+      void notifyTask(result.task, 'updated').catch(error => console.error('Push notification processing failed:', error));
       return send(res, 200, result.task);
     }
 
