@@ -39,7 +39,9 @@ async function notifyTask(task, action) {
   const assignee = String(task.assignee || '').trim();
   const recipients = assignee ? [assignee] : PARTICIPANTS;
   const result = await pool.query('SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE participant = ANY($1::text[])', [recipients]);
-  const title = assignee ? 'Изменение вашей задачи' : 'Задача без исполнителя';
+  const title = assignee
+    ? (action === 'created' ? 'Новая задача для вас' : 'Изменение вашей задачи')
+    : (action === 'created' ? 'Новая задача без исполнителя' : 'Изменена задача без исполнителя');
   const prefix = task.key ? task.key + ' · ' : '';
   const body = action === 'created' ? 'Новая задача: ' + prefix + task.title : prefix + task.title + ' — ' + task.status;
   const payload = JSON.stringify({ title, body, url: task.id ? '/tasks/' + task.id : '/' });
