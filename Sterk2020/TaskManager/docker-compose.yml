@@ -28,6 +28,9 @@ services:
       DB_NAME: taskmanager
       DB_USER: taskuser
       DB_PASSWORD: taskpass
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-https://taskmanager-sterk2020.blizu.club}
     depends_on:
       taskmanager-db:
         condition: service_healthy
