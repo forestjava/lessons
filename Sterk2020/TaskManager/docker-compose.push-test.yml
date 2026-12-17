@@ -1,0 +1,33 @@
+services:
+  taskmanager-clone-backend:
+    build:
+      context: ./backend
+    container_name: taskmanager-clone-backend
+    restart: unless-stopped
+    env_file:
+      - .env.push-test
+    environment:
+      DB_HOST: taskmanager-clone-db
+      DB_PORT: 5432
+      DB_NAME: taskmanager
+      DB_USER: taskuser
+      DB_PASSWORD: taskpass
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-https://taskmanager-push-test.blizu.club}
+    networks:
+      - default
+      - proxy
+
+  taskmanager-clone-frontend:
+    build:
+      context: ./frontend
+    container_name: taskmanager-clone-frontend
+    restart: unless-stopped
+    ports:
+      - "8084:80"
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    external: true
