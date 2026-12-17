@@ -291,6 +291,7 @@ label:has(#has_blocker) {
 <header>
 <h1 id="pageTitle">Task Manager</h1>
 <button id="newTaskButton" class="primary" type="button">+ Новая задача</button>
+<button id="pushSettingsButton" class="back" type="button">🔔 Настроить уведомления</button>
 </header>
 <div id="message"></div>
 <div id="formContainer"></div>
@@ -527,5 +528,39 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 
+<script>
+(() => {
+  const button = document.getElementById('pushSettingsButton');
+  const names = ['Андрей', 'Никита', 'Михаил', 'Артём', 'Валентин'];
+  const storageKey = 'taskmanager-push-participant';
+  const decodeKey = value => { const padding = '='.repeat((4 - value.length % 4) % 4); const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(base64), c => c.charCodeAt(0)); };
+  button.addEventListener('click', async () => {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { alert('Этот браузер не поддерживает push-уведомления.'); return; }
+    const savedName = localStorage.getItem(storageKey) || '';
+    const entered = prompt('Выберите своё имя участника: Андрей, Никита, Михаил, Артём или Валентин', savedName || 'Андрей');
+    if (entered === null) return;
+    const participant = entered.trim();
+    if (!names.includes(participant)) { alert('Укажите одно из имён: ' + names.join(', ')); return; }
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') { alert('Разрешение на уведомления не предоставлено.'); return; }
+      const keyResponse = await fetch('/api/push/public-key'); const keyData = await keyResponse.json();
+      if (!keyResponse.ok) throw new Error(keyData.error || 'Push не настроен на сервере');
+      const registration = await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      if (subscription && savedName && savedName !== participant) {
+        await fetch('/api/push/unsubscribe', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({subscription: subscription.toJSON()}) });
+        await subscription.unsubscribe(); subscription = null;
+      }
+      if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(keyData.publicKey) });
+      const response = await fetch('/api/push/subscribe', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({participant, subscription: subscription.toJSON()}) });
+      const result = await response.json(); if (!response.ok) throw new Error(result.error || 'Не удалось сохранить подписку');
+      localStorage.setItem(storageKey, participant); button.textContent = '🔔 Уведомления: ' + participant;
+      alert('Уведомления включены для ' + participant + ' на этом устройстве.');
+    } catch (error) { console.error(error); alert('Не удалось включить уведомления: ' + error.message); }
+  });
+  const saved = localStorage.getItem(storageKey); if (saved && names.includes(saved)) button.textContent = '🔔 Уведомления: ' + saved;
+})();
+</script>
 </body>
 </html>
