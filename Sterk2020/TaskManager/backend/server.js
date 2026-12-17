@@ -2,6 +2,13 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const { Pool } = require('pg');
+const webpush = require('web-push');
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || '';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'https://taskmanager-sterk2020.blizu.club';
+const PUSH_ENABLED = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+if (PUSH_ENABLED) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
+const PARTICIPANTS = ['Андрей', 'Никита', 'Михаил', 'Артём', 'Валентин'];
 
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
@@ -27,6 +34,23 @@ function send(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+async function notifyTask(task, action) {
+  if (!PUSH_ENABLED) return;
+  const assignee = String(task.assignee || '').trim();
+  const recipients = assignee ? [assignee] : PARTICIPANTS;
+  const result = await pool.query('SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE participant = ANY($1::text[])', [recipients]);
+  const title = assignee ? 'Изменение вашей задачи' : 'Задача без исполнителя';
+  const prefix = task.key ? task.key + ' · ' : '';
+  const body = action === 'created' ? 'Новая задача: ' + prefix + task.title : prefix + task.title + ' — ' + task.status;
+  const payload = JSON.stringify({ title, body, url: task.id ? '/tasks/' + task.id : '/' });
+  await Promise.allSettled(result.rows.map(async subscription => {
+    try { await webpush.sendNotification({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } }, payload); }
+    catch (error) {
+      if (error.statusCode === 404 || error.statusCode === 410) await pool.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [subscription.endpoint]);
+      else console.error('Push delivery failed:', error.statusCode || error.message);
+    }
+  }));
+}
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let body = '';
@@ -182,7 +206,27 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
     const parts = url.pathname.split('/').filter(Boolean);
-    if (parts[0] !== 'api' || parts[1] !== 'tasks') return send(res, 404, { error: 'Not found' });
+        if (parts[0] !== 'api') return send(res, 404, { error: 'Not found' });
+
+    if (req.method === 'GET' && parts[1] === 'push' && parts[2] === 'public-key') {
+      if (!PUSH_ENABLED) return send(res, 503, { error: 'Push notifications are not configured' });
+      return send(res, 200, { publicKey: VAPID_PUBLIC_KEY });
+    }
+    if (req.method === 'POST' && parts[1] === 'push' && parts[2] === 'subscribe') {
+      if (!PUSH_ENABLED) return send(res, 503, { error: 'Push notifications are not configured' });
+      const data = await readBody(req);
+      const participant = String(data.participant || '').trim();
+      const sub = data.subscription || {};
+      if (!PARTICIPANTS.includes(participant) || !sub.endpoint || !sub.keys?.p256dh || !sub.keys?.auth) return send(res, 400, { error: 'Invalid push subscription' });
+      await pool.query('INSERT INTO push_subscriptions (participant, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4) ON CONFLICT (endpoint) DO UPDATE SET participant = EXCLUDED.participant, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, updated_at = CURRENT_TIMESTAMP', [participant, sub.endpoint, sub.keys.p256dh, sub.keys.auth]);
+      return send(res, 201, { success: true, participant });
+    }
+    if (req.method === 'POST' && parts[1] === 'push' && parts[2] === 'unsubscribe') {
+      const data = await readBody(req);
+      if (data.subscription?.endpoint) await pool.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [data.subscription.endpoint]);
+      return send(res, 200, { success: true });
+    }
+    if (parts[1] !== 'tasks') return send(res, 404, { error: 'Not found' });
 
     if (req.method === 'GET' && parts.length === 2) {
       const filters = ['key', 'project', 'stage', 'category', 'complexity', 'priority', 'currency', 'status', 'assignee', 'has_blocker'];
@@ -212,6 +256,7 @@ const server = http.createServer(async (req, res) => {
       if (error) return send(res, 400, { error });
       const result = await createTask(data);
       if (result.error) return send(res, 400, { error: result.error });
+      await notifyTask(result.task, 'created');
       return send(res, 201, result.task);
     }
 
@@ -222,6 +267,7 @@ const server = http.createServer(async (req, res) => {
       const result = await updateTask(parts[2], data);
       if (result.notFound) return send(res, 404, { error: 'Task not found' });
       if (result.error) return send(res, 400, { error: result.error });
+      await notifyTask(result.task, 'updated');
       return send(res, 200, result.task);
     }
 
@@ -243,6 +289,8 @@ async function start() {
   const migrationPath = path.join(__dirname, 'migrations', '001_add_task_fields.sql');
   const migration = fs.readFileSync(migrationPath, 'utf8');
   await pool.query(migration);
+  const pushMigrationPath = path.join(__dirname, 'migrations', '002_push_subscriptions.sql');
+  await pool.query(fs.readFileSync(pushMigrationPath, 'utf8'));
   server.listen(PORT, '0.0.0.0', () => console.log(`Task Manager API listening on port ${PORT}`));
 }
 
