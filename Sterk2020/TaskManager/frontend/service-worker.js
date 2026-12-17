@@ -1,4 +1,4 @@
-const CACHE_NAME = 'taskmanager-app-v3';
+const CACHE_NAME = 'taskmanager-app-v4';
 
 const APP_FILES = [
   '/',
@@ -38,4 +38,21 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith(caches.match(request).then(cached => cached || fetch(request)));
+});
+
+
+self.addEventListener('push', event => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch {}
+  event.waitUntil(self.registration.showNotification(data.title || 'TaskManager', { body: data.body || 'Есть обновление задач', icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: data.url || '/' }, tag: 'taskmanager-update', renotify: true }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) if (client.url.startsWith(self.location.origin) && 'focus' in client) { await client.navigate(target); return client.focus(); }
+    return self.clients.openWindow(target);
+  })());
 });

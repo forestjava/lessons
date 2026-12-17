@@ -1,0 +1,42 @@
+name: TaskManager push test deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/taskmanager-push-notifications'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate deployment secrets
+        env:
+          HOST: ${{ secrets.TASKMANAGER_TEST_HOST }}
+          SSH_PRIVATE_KEY: ${{ secrets.TASKMANAGER_TEST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.TASKMANAGER_TEST_KNOWN_HOSTS }}
+        run: |
+          test -n "$HOST" || { echo "Missing TASKMANAGER_TEST_HOST"; exit 1; }
+          test -n "$SSH_PRIVATE_KEY" || { echo "Missing TASKMANAGER_TEST_SSH_KEY"; exit 1; }
+          test -n "$KNOWN_HOSTS" || { echo "Missing TASKMANAGER_TEST_KNOWN_HOSTS"; exit 1; }
+
+      - name: Configure restricted SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.TASKMANAGER_TEST_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.TASKMANAGER_TEST_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+
+      - name: Deploy isolated test clone
+        env:
+          HOST: ${{ secrets.TASKMANAGER_TEST_HOST }}
+        run: |
+          ssh -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "taskmanager-deploy@$HOST" deploy
