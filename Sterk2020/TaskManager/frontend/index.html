@@ -284,6 +284,161 @@ label:has(#has_blocker) {
   flex: 0 0 20px;
 }
 
+
+/* Mobile readability improvements */
+:root {
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  color: #172033;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.dim-card {
+  opacity: 1;
+  background: #ffffff;
+  color: #172033;
+  border: 1px solid #dbe2ec;
+  border-left: 5px solid #cbd5e1;
+}
+.dim-card .meta,
+.dim-card .description,
+.dim-card .small {
+  color: #334155;
+}
+.task-card,
+.task-form,
+.detail,
+.filters {
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+}
+.task-card h3 {
+  font-size: 20px;
+  line-height: 1.45;
+}
+.task-card .meta,
+.meta {
+  color: #334155;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.description {
+  color: #1f2937;
+  font-size: 17px;
+  line-height: 1.65;
+}
+.small {
+  color: #475569;
+  font-size: 14px;
+}
+label {
+  display: block;
+  color: #1e293b;
+  font-size: 15px;
+  line-height: 1.45;
+  margin-top: 5px;
+}
+input,
+textarea,
+select {
+  color: #172033;
+  border-color: #b8c4d4;
+  min-height: 48px;
+  margin-top: 8px;
+  margin-bottom: 15px;
+}
+textarea {
+  min-height: 112px;
+}
+button {
+  min-height: 46px;
+  font-weight: 600;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+.pill {
+  font-size: 14px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.task-card .pill {
+  padding: 6px 10px;
+}
+.free-card {
+  border-left-width: 5px;
+}
+#message {
+  font-size: 16px;
+  font-weight: 600;
+}
+@media (max-width: 650px) {
+  body {
+    padding: 12px;
+    font-size: 17px;
+  }
+  h1 {
+    font-size: 26px;
+  }
+  h2 {
+    font-size: 22px;
+  }
+  .task-card,
+  .task-form,
+  .detail,
+  .filters {
+    padding: 15px;
+    margin-bottom: 13px;
+    border-radius: 12px;
+  }
+  .task-card h3 {
+    font-size: 20px;
+    line-height: 1.45;
+  }
+  .task-card .meta,
+  .meta {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+  .description {
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  .tabs {
+    gap: 8px;
+  }
+  .tabs button {
+    min-height: 46px;
+    flex: 1 1 calc(50% - 8px);
+  }
+  .actions {
+    gap: 9px;
+  }
+  .actions button {
+    flex: 1 1 calc(50% - 9px);
+    min-height: 48px;
+  }
+  .task-top {
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 </style>
 </head>
 <body>
