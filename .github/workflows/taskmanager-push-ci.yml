@@ -1,0 +1,76 @@
+name: TaskManager push notifications CI
+
+on:
+  pull_request:
+    paths:
+      - 'Sterk2020/TaskManager/**'
+      - '.github/workflows/taskmanager-push-ci.yml'
+  push:
+    branches:
+      - taskmanager-push-notifications
+    paths:
+      - 'Sterk2020/TaskManager/**'
+      - '.github/workflows/taskmanager-push-ci.yml'
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: taskmanager_test
+          POSTGRES_USER: taskuser
+          POSTGRES_PASSWORD: taskpass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskuser -d taskmanager_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install backend dependencies
+        run: npm install --prefix Sterk2020/TaskManager/backend
+      - name: Check JavaScript syntax
+        run: |
+          node --check Sterk2020/TaskManager/backend/server.js
+          node --check Sterk2020/TaskManager/frontend/service-worker.js
+      - name: Initialize test database
+        env:
+          PGPASSWORD: taskpass
+        run: |
+          psql -h 127.0.0.1 -U taskuser -d taskmanager_test -v ON_ERROR_STOP=1 -f Sterk2020/TaskManager/database/init.sql
+      - name: Start API and verify migrations and CRUD
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_NAME: taskmanager_test
+          DB_USER: taskuser
+          DB_PASSWORD: taskpass
+          PORT: 3000
+        run: |
+          node Sterk2020/TaskManager/backend/server.js > /tmp/taskmanager-api.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3000/api/tasks >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3000/api/tasks >/dev/null
+          code=$(curl -sS -o /tmp/push-key.json -w '%{http_code}' http://127.0.0.1:3000/api/push/public-key)
+          test "$code" = "503"
+          created=$(curl -fsS -X POST http://127.0.0.1:3000/api/tasks -H 'Content-Type: application/json' -d '{"title":"CI unassigned push test","assignee":"","status":"Новая"}')
+          id=$(node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(String(JSON.parse(s).id)))' <<< "$created")
+          test -n "$id"
+          curl -fsS -X PUT "http://127.0.0.1:3000/api/tasks/$id" -H 'Content-Type: application/json' -d '{"status":"В работе"}' >/dev/null
+          PGPASSWORD=taskpass psql -h 127.0.0.1 -U taskuser -d taskmanager_test -v ON_ERROR_STOP=1 -c 'SELECT endpoint, participant FROM push_subscriptions' >/dev/null
+      - name: Build backend image
+        run: docker build -t taskmanager-backend-ci Sterk2020/TaskManager/backend
+      - name: Build frontend image
+        run: docker build -t taskmanager-frontend-ci Sterk2020/TaskManager/frontend
