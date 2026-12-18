@@ -1,0 +1,62 @@
+name: Deploy TaskManager PM-77 test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-test-only:
+    if: github.ref == 'refs/heads/task-77-testing-workflow'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PM-77 test branch
+        uses: actions/checkout@v4
+
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.TASKMANAGER_PM77_SSH_KEY }}
+
+      - name: Configure pinned VPS host key
+        env:
+          KNOWN_HOSTS: ${{ secrets.TASKMANAGER_PM77_KNOWN_HOSTS }}
+        run: |
+          test -n "$KNOWN_HOSTS" || { echo "Missing TASKMANAGER_PM77_KNOWN_HOSTS"; exit 1; }
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy isolated PM-77 test stack
+        env:
+          SSH_HOST: ${{ secrets.TASKMANAGER_PM77_SSH_HOST }}
+          SSH_USER: ${{ secrets.TASKMANAGER_PM77_SSH_USER }}
+          DB_PASSWORD: ${{ secrets.TASKMANAGER_PM77_TEST_DB_PASSWORD }}
+        run: |
+          set -Eeuo pipefail
+          test -n "$SSH_HOST" || { echo "Missing TASKMANAGER_PM77_SSH_HOST"; exit 1; }
+          test -n "$SSH_USER" || { echo "Missing TASKMANAGER_PM77_SSH_USER"; exit 1; }
+          test "${#DB_PASSWORD}" -ge 20 || { echo "TASKMANAGER_PM77_TEST_DB_PASSWORD must be at least 20 characters"; exit 1; }
+
+          printf 'TASKMANAGER_PM77_TEST_DB_PASSWORD=%s\n' "$DB_PASSWORD" |
+            ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" '
+              set -Eeuo pipefail
+              umask 077
+              if [[ ! -s /opt/taskmanager-pm77-test.env ]]; then
+                cat > /opt/taskmanager-pm77-test.env
+              else
+                cat > /dev/null
+              fi
+              chmod 600 /opt/taskmanager-pm77-test.env
+              if [[ -e /opt/taskmanager-pm77-test && ! -d /opt/taskmanager-pm77-test/.git ]]; then
+                echo 'Deployment path exists but is not a Git repository; refusing to overwrite it.' >&2
+                exit 1
+              fi
+              if [[ ! -d /opt/taskmanager-pm77-test/.git ]]; then
+                git clone --branch task-77-testing-workflow --single-branch \
+                  https://github.com/forestjava/lessons.git /opt/taskmanager-pm77-test
+              fi
+              bash /opt/taskmanager-pm77-test/Sterk2020/TaskManager/deploy/pm77-test-deploy.sh
+            '
