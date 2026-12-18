@@ -12,14 +12,20 @@ const pool = new Pool({
 });
 
 const PORT = Number(process.env.PORT || 3000);
-const STATUSES = ['Новая', 'В работе', 'Выполнена'];
+const STATUSES = ['Новая', 'В работе', 'Ожидает тестирования', 'Тестируется', 'Необходимо исправление', 'Выполнена'];
+const STATUS_TRANSITIONS = {
+  'Новая': ['В работе'], 'В работе': ['Ожидает тестирования'],
+  'Ожидает тестирования': ['Тестируется'],
+  'Тестируется': ['Необходимо исправление', 'Выполнена'],
+  'Необходимо исправление': ['В работе'], 'Выполнена': []
+};
 const PROJECTS = ['ПМ', 'SB', 'TT'];
 const PRIORITIES = ['Критично', 'Высокая', 'Обычная', 'Низкая'];
 const COMPLEXITIES = [1, 2, 3, 5, 8, 13];
 const FIELDS = [
   'title', 'description', 'price', 'assignee', 'status',
   'key', 'project', 'stage', 'category', 'complexity', 'priority',
-  'currency', 'has_blocker', 'blocker_description'
+  'currency', 'has_blocker', 'blocker_description', 'tester', 'original_assignee'
 ];
 
 function send(res, status, data) {
@@ -47,11 +53,14 @@ function readBody(req) {
 
 function validate(data, isCreate = false) {
   if (isCreate && (!data.title || !String(data.title).trim())) return 'Title is required';
+  if (isCreate && data.status !== undefined && data.status !== 'Новая') return 'Новая задача должна начинаться со статуса «Новая»';
   if (data.title !== undefined && (!String(data.title).trim() || String(data.title).length > 200)) return 'Invalid title';
   if (data.description !== undefined && typeof data.description !== 'string') return 'Invalid description';
   if (data.assignee !== undefined && (typeof data.assignee !== 'string' || data.assignee.length > 150)) return 'Invalid assignee';
   if (data.category !== undefined && data.category !== null && (typeof data.category !== 'string' || data.category.length > 200)) return 'Invalid category';
   if (data.status !== undefined && !STATUSES.includes(data.status)) return 'Invalid status';
+  if (data.tester !== undefined && (typeof data.tester !== 'string' || data.tester.length > 150)) return 'Invalid tester';
+  if (data.status_comment !== undefined && (typeof data.status_comment !== 'string' || data.status_comment.length > 4000)) return 'Invalid status comment';
   if (data.project !== undefined && data.project !== null && !PROJECTS.includes(data.project)) return 'Invalid project';
   if (data.priority !== undefined && data.priority !== null && !PRIORITIES.includes(data.priority)) return 'Invalid priority';
   if (data.stage !== undefined && data.stage !== null &&
@@ -98,14 +107,15 @@ async function createTask(data) {
     const result = await client.query(
       `INSERT INTO tasks (
         title, description, price, assignee, status, key, project, stage,
-        category, complexity, priority, currency, has_blocker, blocker_description
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+        category, complexity, priority, currency, has_blocker, blocker_description,
+        original_assignee, tester
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
       [
         String(data.title).trim(), data.description ?? '', data.price ?? 0,
         data.assignee ?? '', data.status ?? 'Новая', key, data.project ?? null,
         data.stage ?? null, data.category ?? null, data.complexity ?? null,
         data.priority ?? null, data.currency ?? 'USDT', data.has_blocker ?? false,
-        data.blocker_description ?? ''
+        data.blocker_description ?? '', data.assignee ?? '', data.tester ?? ''
       ]
     );
     await client.query('COMMIT');
@@ -123,7 +133,7 @@ async function updateTask(id, data) {
   try {
     await client.query('BEGIN');
     const currentResult = await client.query(
-      'SELECT project, key FROM tasks WHERE id = $1 FOR UPDATE', [id]
+      'SELECT * FROM tasks WHERE id = $1 FOR UPDATE', [id]
     );
     if (!currentResult.rows.length) {
       await client.query('ROLLBACK');
@@ -131,6 +141,19 @@ async function updateTask(id, data) {
     }
 
     const current = currentResult.rows[0];
+    const statusChanged = data.status !== undefined && data.status !== current.status;
+    if (statusChanged && !(STATUS_TRANSITIONS[current.status] || []).includes(data.status)) {
+      await client.query('ROLLBACK');
+      return { error: 'Недопустимый переход статуса: ' + current.status + ' -> ' + data.status };
+    }
+    if (statusChanged && data.status === 'Тестируется' && !String(data.tester || '').trim()) {
+      await client.query('ROLLBACK');
+      return { error: 'Укажите тестировщика перед началом тестирования' };
+    }
+    if (statusChanged && data.status === 'Необходимо исправление' && !String(data.status_comment || '').trim()) {
+      await client.query('ROLLBACK');
+      return { error: 'Добавьте замечания перед возвратом на исправление' };
+    }
     const nextProject = data.project !== undefined ? data.project : current.project;
     const projectChanged = nextProject !== current.project;
     let nextKey = data.key !== undefined ? (data.key || null) : current.key;
@@ -148,6 +171,20 @@ async function updateTask(id, data) {
     }
 
     const updates = { ...data };
+    delete updates.status_comment;
+    delete updates.original_assignee;
+    const nextAssignee = data.assignee !== undefined ? data.assignee : current.assignee;
+    const originalAssignee = current.original_assignee || current.assignee || nextAssignee || null;
+    if (!current.original_assignee && originalAssignee) updates.original_assignee = originalAssignee;
+    if (statusChanged && data.status === 'Необходимо исправление') {
+      if (!originalAssignee) {
+        await client.query('ROLLBACK');
+        return { error: 'Невозможно вернуть задачу: первоначальный исполнитель не назначен' };
+      }
+      updates.assignee = originalAssignee;
+    }
+    if (statusChanged && data.status === 'Тестируется') updates.tester = String(data.tester).trim();
+    if (statusChanged && data.status === 'Ожидает тестирования') updates.tester = '';
     if (projectChanged || data.key !== undefined) updates.key = nextKey;
     const entries = Object.entries(updates).filter(([field]) => FIELDS.includes(field));
     if (!entries.length) {
@@ -167,6 +204,12 @@ async function updateTask(id, data) {
       `UPDATE tasks SET ${assignments.join(', ')} WHERE id = $${values.length} RETURNING *`,
       values
     );
+    if (statusChanged) {
+      await client.query(
+        'INSERT INTO task_status_history (task_id, from_status, to_status, tester, comment, assignee) VALUES ($1, $2, $3, $4, $5, $6)',
+        [id, current.status, data.status, data.status === 'Тестируется' ? String(data.tester).trim() : (current.tester || ''), String(data.status_comment || '').trim(), result.rows[0].assignee || '']
+      );
+    }
     await client.query('COMMIT');
     return { task: result.rows[0] };
   } catch (error) {
@@ -197,6 +240,11 @@ const server = http.createServer(async (req, res) => {
       if (url.searchParams.get('free') === '1') conditions.push("(COALESCE(assignee, '') = '' AND status = 'Новая')");
       const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
       const result = await pool.query(`SELECT * FROM tasks ${where} ORDER BY created_at DESC`, values);
+      return send(res, 200, result.rows);
+    }
+
+    if (req.method === 'GET' && parts.length === 4 && parts[3] === 'history') {
+      const result = await pool.query('SELECT id, from_status, to_status, tester, comment, assignee, created_at FROM task_status_history WHERE task_id = $1 ORDER BY created_at ASC, id ASC', [parts[2]]);
       return send(res, 200, result.rows);
     }
 
@@ -240,9 +288,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 async function start() {
-  const migrationPath = path.join(__dirname, 'migrations', '001_add_task_fields.sql');
-  const migration = fs.readFileSync(migrationPath, 'utf8');
-  await pool.query(migration);
+  const migrationFiles = ['001_add_task_fields.sql', '002_testing_workflow.sql'];
+  for (const file of migrationFiles) {
+    const migrationPath = path.join(__dirname, 'migrations', file);
+    await pool.query(fs.readFileSync(migrationPath, 'utf8'));
+  }
   server.listen(PORT, '0.0.0.0', () => console.log(`Task Manager API listening on port ${PORT}`));
 }
 

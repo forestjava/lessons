@@ -1,0 +1,76 @@
+name: TaskManager PM-77 checks
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - task-77-testing-workflow
+  pull_request:
+    paths:
+      - 'Sterk2020/TaskManager/**'
+      - '.github/workflows/taskmanager-pm77-check.yml'
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check backend JavaScript
+        run: node --check Sterk2020/TaskManager/backend/server.js
+      - name: Check integration test JavaScript
+        run: node --check Sterk2020/TaskManager/backend/test-testing-workflow.js
+      - name: Check isolated deployment script
+        run: bash -n Sterk2020/TaskManager/deploy/pm77-test-deploy.sh
+      - name: Validate isolated Compose configuration
+        run: TASKMANAGER_PM77_TEST_DB_PASSWORD=ci-only-test-password docker compose -f Sterk2020/TaskManager/docker-compose.pm77-test.yml config --quiet
+      - name: Build isolated test images
+        run: TASKMANAGER_PM77_TEST_DB_PASSWORD=ci-only-test-password docker compose -f Sterk2020/TaskManager/docker-compose.pm77-test.yml build
+      - name: Check inline frontend JavaScript
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          html = Path('Sterk2020/TaskManager/frontend/index.html').read_text()
+          scripts = re.findall(r'<script(?:\s[^>]*)?>([\s\S]*?)</script>', html, re.I)
+          if not scripts:
+              raise SystemExit('No inline scripts found')
+          for i, script in enumerate(scripts):
+              Path(f'/tmp/taskmanager-inline-{i}.js').write_text(script)
+          print(f'Extracted {len(scripts)} inline scripts')
+          PY
+          for file in /tmp/taskmanager-inline-*.js; do node --check "$file"; done
+
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: taskmanager_test
+          POSTGRES_USER: taskuser
+          POSTGRES_PASSWORD: taskpass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskuser -d taskmanager_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: taskmanager_test
+      DB_USER: taskuser
+      DB_PASSWORD: taskpass
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install backend dependencies
+        run: npm install --prefix Sterk2020/TaskManager/backend --no-package-lock --no-audit --no-fund
+      - name: Test PM-77 workflow against disposable PostgreSQL
+        run: node Sterk2020/TaskManager/backend/test-testing-workflow.js
