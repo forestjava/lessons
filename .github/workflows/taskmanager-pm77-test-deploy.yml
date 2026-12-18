@@ -38,7 +38,7 @@ jobs:
           set -Eeuo pipefail
           test -n "$SSH_HOST" || { echo "Missing TASKMANAGER_PM77_SSH_HOST"; exit 1; }
           test -n "$SSH_USER" || { echo "Missing TASKMANAGER_PM77_SSH_USER"; exit 1; }
-          test "${#DB_PASSWORD}" -ge 20 || { echo "TASKMANAGER_PM77_TEST_DB_PASSWORD must be at least 20 characters"; exit 1; }
+          [[ "$DB_PASSWORD" =~ ^[A-Za-z0-9]{20,}$ ]] || { echo "TASKMANAGER_PM77_TEST_DB_PASSWORD must be at least 20 alphanumeric characters"; exit 1; }
 
           printf 'TASKMANAGER_PM77_TEST_DB_PASSWORD=%s\n' "$DB_PASSWORD" |
             ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_USER@$SSH_HOST" '
