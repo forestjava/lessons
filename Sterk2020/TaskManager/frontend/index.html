@@ -305,7 +305,7 @@ const pageTitle=document.getElementById('pageTitle');
 const newTaskButton=document.getElementById('newTaskButton');
 const PROJECTS=['ПМ','SB','TT'];
 const STAGES=['Бэклог','Пилот 0.9','Этап 2'];
-const STATUSES=['Новая','В работе','Выполнена'];
+const STATUSES=['Новая','В работе','Ожидает тестирования','Тестируется','Необходимо исправление','Выполнена'];
 const PRIORITIES=['Критично','Высокая','Обычная','Низкая'];
 const COMPLEXITIES=[1,2,3,5,8,13];
 let currentFilters={};
@@ -348,6 +348,8 @@ function showForm(task=null){
  <div><label>Цена (USDT)</label><input id="price" type="number" min="0" step="0.01" value="${esc(t.price??0)}"></div>
  <div><label>Исполнитель</label><select id="assignee">${options(['Андрей','Никита','Михаил','Артём','Валентин'],t.assignee||'Андрей','Не назначен')}</select></div>
  <div><label>Статус</label><select id="status">${options(STATUSES,t.status||'Новая','Выберите статус')}</select></div>
+ <div><label>Тестировщик (при начале проверки)</label><select id="tester">${options(['Андрей','Никита','Михаил','Артём','Валентин'],t.tester||'','Выберите тестировщика')}</select></div>
+ <div style="grid-column:1/-1"><label>Комментарий к переходу / замечания тестирования</label><textarea id="status_comment" maxlength="4000" placeholder="Обязателен при возврате на исправление"></textarea></div>
  <label><input type="checkbox" id="has_blocker" ${t.has_blocker ? "checked" : ""}> Есть блокер</label>
  <label>Описание блокера</label>
  <textarea id="blocker_description" placeholder="Что мешает выполнению задачи?">${esc(t.blocker_description||"")}</textarea>
@@ -382,6 +384,8 @@ function showForm(task=null){
    currency:'USDT',
    assignee:document.getElementById('assignee').value.trim(),
    status:document.getElementById('status').value,
+   tester:document.getElementById('tester').value,
+   status_comment:document.getElementById('status_comment').value.trim(),
    has_blocker:document.getElementById('has_blocker').checked,
    blocker_description:document.getElementById('blocker_description').value.trim()
   };
@@ -495,8 +499,16 @@ async function loadTask(id){
   <article class="detail"><div class="task-top"><h2>${esc(t.title)}</h2><span class="pill">${esc(t.status)}</span></div>
   ${taskMeta(t)}<h3>Описание</h3><div class="description">${esc(t.description||'Описание не добавлено')}</div>
   <div class="small">Внутренний ID: ${Number(t.id)}</div>
+  <div id="statusHistory" class="meta">Загрузка истории статусов...</div>
   <div class="actions"><button class="edit" id="editButton">Изменить</button><button class="delete" id="deleteButton">Удалить</button></div></article>`;
   document.getElementById('backButton').onclick=()=>navigate('/');
+  try{
+   const hr=await fetch(`${API}/${id}/history`);
+   if(!hr.ok)throw new Error('Не удалось загрузить историю');
+   const history=await hr.json();
+   const historyBox=document.getElementById('statusHistory');
+   historyBox.innerHTML='<h3>История статусов</h3>'+(history.length?history.map(h=>`<div class="task-card"><strong>${esc(h.from_status||'Создана')} → ${esc(h.to_status)}</strong><br><span class="small">${esc(new Date(h.created_at).toLocaleString('ru-RU'))}</span>${h.tester?`<br>Тестировщик: ${esc(h.tester)}`:''}${h.assignee?`<br>Исполнитель: ${esc(h.assignee)}`:''}${h.comment?`<p class="description">${esc(h.comment)}</p>`:''}</div>`).join(''):'<p>Переходов статусов пока нет.</p>');
+  }catch(err){document.getElementById('statusHistory').textContent=err.message}
   document.getElementById('editButton').onclick=()=>showForm(t);
   document.getElementById('deleteButton').onclick=()=>deleteTask(id);
  }catch(err){showMessage(err.message);content.innerHTML='<button class="back" id="backButton">← Назад</button>';document.getElementById('backButton').onclick=()=>navigate('/')}

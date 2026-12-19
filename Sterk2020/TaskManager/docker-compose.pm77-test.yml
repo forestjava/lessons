@@ -1,0 +1,63 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: taskmanager-pm77-test-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taskmanager_pm77_test
+      POSTGRES_USER: taskmanager_test
+      POSTGRES_PASSWORD: ${TASKMANAGER_PM77_TEST_DB_PASSWORD:?Set TASKMANAGER_PM77_TEST_DB_PASSWORD in /opt/taskmanager-pm77-test.env}
+    volumes:
+      - taskmanager_pm77_test_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskmanager_test -d taskmanager_pm77_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks:
+      - internal
+
+  backend:
+    build: ./backend
+    container_name: taskmanager-pm77-test-backend
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DB_HOST: taskmanager-pm77-test-db
+      DB_PORT: 5432
+      DB_NAME: taskmanager_pm77_test
+      DB_USER: taskmanager_test
+      DB_PASSWORD: ${TASKMANAGER_PM77_TEST_DB_PASSWORD:?Set TASKMANAGER_PM77_TEST_DB_PASSWORD in /opt/taskmanager-pm77-test.env}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/tasks').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
+    networks:
+      - internal
+      - proxy
+
+  frontend:
+    build: ./frontend
+    container_name: taskmanager-pm77-test-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - proxy
+
+volumes:
+  taskmanager_pm77_test_data:
+    name: taskmanager_pm77_test_data
+
+networks:
+  internal:
+    name: taskmanager-pm77-test_internal
+  proxy:
+    external: true
+    name: proxy
