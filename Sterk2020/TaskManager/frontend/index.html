@@ -328,6 +328,12 @@ function priorityRank(p){
 function options(values,selected,emptyLabel='Не выбрано'){
  return `<option value="">${emptyLabel}</option>`+values.map(v=>`<option value="${esc(v)}" ${String(v)===String(selected??'')?'selected':''}>${esc(v)}</option>`).join('');
 }
+// Без исполнителя задача остаётся «Не назначен», а не уходит на первого в списке.
+// Исполнитель не из списка тоже показывается, чтобы сохранение его не стёрло.
+function assigneeOptions(current){
+ const people=['Андрей','Никита','Михаил','Артём','Валентин'];
+ return current&&!people.includes(current)?[...people,current]:people;
+}
 function showForm(task=null){
  const t=task||{};
  formContainer.innerHTML=`
@@ -346,7 +352,7 @@ function showForm(task=null){
  <div><label>Сложность (SP)</label><select id="complexity">${options(COMPLEXITIES,t.complexity)}</select></div>
  <div><label>Приоритет</label><select id="priority">${options(PRIORITIES,t.priority)}</select></div>
  <div><label>Цена (USDT)</label><input id="price" type="number" min="0" step="0.01" value="${esc(t.price??0)}"></div>
- <div><label>Исполнитель</label><select id="assignee">${options(['Андрей','Никита','Михаил','Артём','Валентин'],t.assignee||'Андрей','Не назначен')}</select></div>
+ <div><label>Исполнитель</label><select id="assignee">${options(assigneeOptions(t.assignee),t.assignee,'Не назначен')}</select></div>
  <div><label>Статус</label><select id="status">${options(STATUSES,t.status||'Новая','Выберите статус')}</select></div>
  <label><input type="checkbox" id="has_blocker" ${t.has_blocker ? "checked" : ""}> Есть блокер</label>
  <label>Описание блокера</label>
