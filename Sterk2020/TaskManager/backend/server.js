@@ -230,7 +230,7 @@ const server = http.createServer(async (req, res) => {
       if (!reference) return send(res, 400, { error: 'Enter a task ID or key' });
       const current = await pool.query('SELECT id FROM tasks WHERE id = $1', [taskId]);
       if (!current.rows.length) return send(res, 404, { error: 'Task not found' });
-      const target = /^\\d+$/.test(reference)
+      const target = /^\d+$/.test(reference)
         ? await pool.query('SELECT id, key, title, status, project FROM tasks WHERE id = $1', [Number(reference)])
         : await pool.query('SELECT id, key, title, status, project FROM tasks WHERE key = $1', [reference]);
       if (!target.rows.length) return send(res, 404, { error: 'Related task not found' });
