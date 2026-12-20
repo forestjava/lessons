@@ -1,0 +1,63 @@
+name: taskmanager-sterk-test
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: taskmanager-sterk-test-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: taskmanager_sterk_test
+      POSTGRES_USER: taskmanager_sterk_test
+      POSTGRES_PASSWORD: ${TASKMANAGER_TEST_DB_PASSWORD:-tt13-test-only-change-before-public-use}
+    volumes:
+      - taskmanager_sterk_test_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskmanager_sterk_test -d taskmanager_sterk_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  backend:
+    build: ./backend
+    container_name: taskmanager-sterk-test-backend
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: taskmanager_sterk_test
+      DB_USER: taskmanager_sterk_test
+      DB_PASSWORD: ${TASKMANAGER_TEST_DB_PASSWORD:-tt13-test-only-change-before-public-use}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - taskmanager_sterk_test_uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+      - proxy
+
+  frontend:
+    build: ./frontend
+    container_name: taskmanager-sterk-test-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - proxy
+
+volumes:
+  taskmanager_sterk_test_data:
+    name: taskmanager_sterk_test_data
+  taskmanager_sterk_test_uploads:
+    name: taskmanager_sterk_test_uploads
+
+networks:
+  internal:
+    name: taskmanager_sterk_test_internal
+  proxy:
+    external: true
+    name: proxy
