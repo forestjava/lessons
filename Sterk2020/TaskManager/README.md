@@ -53,6 +53,13 @@ docker compose up -d --build
 - PUT /api/tasks/:id — изменение
 - DELETE /api/tasks/:id — удаление
 
+### Связи между задачами
+- GET /api/tasks/:id/relations — список связанных задач
+- POST /api/tasks/:id/relations — добавить связь (JSON: {"task":"69"} или {"task":"TT-14"})
+- DELETE /api/tasks/:id/relations/:relatedId — удалить связь
+
+Связь двусторонняя: она отображается в обеих задачах. Удаление любой из связанных задач автоматически удаляет её связи.
+
 ## Хранение данных
 PostgreSQL использует Docker Volume taskmanager_data.
 Данные сохраняются после перезапуска контейнеров.
