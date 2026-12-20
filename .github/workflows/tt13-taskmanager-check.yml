@@ -19,6 +19,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Validate isolated test Compose configuration
+        working-directory: Sterk2020/TaskManager
+        env:
+          TASKMANAGER_TEST_DB_PASSWORD: ci-only-test-password
+        run: docker compose -f docker-compose.test.yml config --quiet
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -37,7 +43,7 @@ jobs:
           node <<'NODE'
           const fs = require('fs');
           const html = fs.readFileSync('Sterk2020/TaskManager/frontend/index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
           if (!scripts.length) throw new Error('No inline script found');
           scripts.forEach((match, index) => {
             const file = '/tmp/taskmanager-frontend-' + index + '.js';
