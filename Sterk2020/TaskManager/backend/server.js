@@ -206,6 +206,62 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, result.rows[0]);
     }
 
+    if (req.method === 'GET' && parts.length === 4 && parts[3] === 'relations') {
+      const taskId = Number(parts[2]);
+      if (!Number.isSafeInteger(taskId) || taskId < 1) return send(res, 400, { error: 'Invalid task ID' });
+      const exists = await pool.query('SELECT id FROM tasks WHERE id = $1', [taskId]);
+      if (!exists.rows.length) return send(res, 404, { error: 'Task not found' });
+      const result = await pool.query(
+        `SELECT t.id, t.key, t.title, t.status, t.project
+         FROM task_relations r
+         JOIN tasks t ON t.id = CASE WHEN r.task_id = $1 THEN r.related_task_id ELSE r.task_id END
+         WHERE r.task_id = $1 OR r.related_task_id = $1
+         ORDER BY t.id`,
+        [taskId]
+      );
+      return send(res, 200, result.rows);
+    }
+
+    if (req.method === 'POST' && parts.length === 4 && parts[3] === 'relations') {
+      const taskId = Number(parts[2]);
+      if (!Number.isSafeInteger(taskId) || taskId < 1) return send(res, 400, { error: 'Invalid task ID' });
+      const data = await readBody(req);
+      const reference = String(data.task ?? data.task_id ?? '').trim();
+      if (!reference) return send(res, 400, { error: 'Enter a task ID or key' });
+      const current = await pool.query('SELECT id FROM tasks WHERE id = $1', [taskId]);
+      if (!current.rows.length) return send(res, 404, { error: 'Task not found' });
+      const target = /^\\d+$/.test(reference)
+        ? await pool.query('SELECT id, key, title, status, project FROM tasks WHERE id = $1', [Number(reference)])
+        : await pool.query('SELECT id, key, title, status, project FROM tasks WHERE key = $1', [reference]);
+      if (!target.rows.length) return send(res, 404, { error: 'Related task not found' });
+      const relatedId = Number(target.rows[0].id);
+      if (relatedId === taskId) return send(res, 400, { error: 'A task cannot be related to itself' });
+      const firstId = Math.min(taskId, relatedId);
+      const secondId = Math.max(taskId, relatedId);
+      await pool.query(
+        'INSERT INTO task_relations (task_id, related_task_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [firstId, secondId]
+      );
+      return send(res, 201, { related_task: target.rows[0] });
+    }
+
+    if (req.method === 'DELETE' && parts.length === 5 && parts[3] === 'relations') {
+      const taskId = Number(parts[2]);
+      const relatedId = Number(parts[4]);
+      if (!Number.isSafeInteger(taskId) || taskId < 1 || !Number.isSafeInteger(relatedId) || relatedId < 1) {
+        return send(res, 400, { error: 'Invalid task ID' });
+      }
+      if (taskId === relatedId) return send(res, 400, { error: 'Invalid task relation' });
+      const firstId = Math.min(taskId, relatedId);
+      const secondId = Math.max(taskId, relatedId);
+      const result = await pool.query(
+        'DELETE FROM task_relations WHERE task_id = $1 AND related_task_id = $2 RETURNING task_id',
+        [firstId, secondId]
+      );
+      if (!result.rows.length) return send(res, 404, { error: 'Task relation not found' });
+      return send(res, 200, { message: 'Task relation deleted' });
+    }
+
     if (req.method === 'POST' && parts.length === 2) {
       const data = await readBody(req);
       const error = validate(data, true);
@@ -240,9 +296,12 @@ const server = http.createServer(async (req, res) => {
 });
 
 async function start() {
-  const migrationPath = path.join(__dirname, 'migrations', '001_add_task_fields.sql');
-  const migration = fs.readFileSync(migrationPath, 'utf8');
-  await pool.query(migration);
+  const migrations = ['001_add_task_fields.sql', '002_task_relations.sql'];
+  for (const filename of migrations) {
+    const migrationPath = path.join(__dirname, 'migrations', filename);
+    const migration = fs.readFileSync(migrationPath, 'utf8');
+    await pool.query(migration);
+  }
   server.listen(PORT, '0.0.0.0', () => console.log(`Task Manager API listening on port ${PORT}`));
 }
 
