@@ -1,0 +1,110 @@
+name: TT-14 task relations test
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'Sterk2020/TaskManager/**'
+      - '.github/workflows/tt-14-task-relations.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: taskmanager_test
+          POSTGRES_USER: taskuser
+          POSTGRES_PASSWORD: taskpass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskuser -d taskmanager_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: taskmanager_test
+      DB_USER: taskuser
+      DB_PASSWORD: taskpass
+      PORT: 3000
+
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install backend dependencies
+        run: npm install --prefix Sterk2020/TaskManager/backend
+
+      - name: Initialize disposable database and apply migrations
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f Sterk2020/TaskManager/database/init.sql
+          PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f Sterk2020/TaskManager/backend/migrations/001_add_task_fields.sql
+          PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f Sterk2020/TaskManager/backend/migrations/002_task_relations.sql
+
+      - name: Seed isolated test tasks
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO tasks (id, title, key, project) VALUES
+            (66, 'TT-14 integration test task 66', 'TT-66', 'TT'),
+            (69, 'TT-14 integration test task 69', 'TT-69', 'TT');
+          SELECT setval(pg_get_serial_sequence('tasks', 'id'), 69, true);
+          SQL
+
+      - name: Start API
+        run: |
+          cd Sterk2020/TaskManager/backend
+          node server.js > /tmp/taskmanager-api.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:3000/api/tasks/66 >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/taskmanager-api.log
+          exit 1
+
+      - name: Verify bidirectional relation API
+        run: |
+          set -euo pipefail
+          api=http://127.0.0.1:3000/api/tasks
+          curl --fail --silent "$api/66/relations" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{if(JSON.parse(s).length!==0)process.exit(1)})"
+
+          status=$(curl --silent --output /tmp/add.json --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' -d '{"task":"69"}' "$api/66/relations")
+          test "$status" = "201"
+
+          curl --fail --silent "$api/66/relations" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const a=JSON.parse(s);if(a.length!==1||a[0].id!==69)process.exit(1)})"
+          curl --fail --silent "$api/69/relations" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const a=JSON.parse(s);if(a.length!==1||a[0].id!==66)process.exit(1)})"
+
+          status=$(curl --silent --output /tmp/self.json --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' -d '{"task":"66"}' "$api/66/relations")
+          test "$status" = "400"
+
+          status=$(curl --silent --output /tmp/missing.json --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' -d '{"task":"999999"}' "$api/66/relations")
+          test "$status" = "404"
+
+          status=$(curl --silent --output /tmp/delete.json --write-out '%{http_code}' \
+            -X DELETE "$api/69/relations/66")
+          test "$status" = "200"
+
+          curl --fail --silent "$api/66/relations" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{if(JSON.parse(s).length!==0)process.exit(1)})"
+          curl --fail --silent "$api/69/relations" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{if(JSON.parse(s).length!==0)process.exit(1)})"
+
+      - name: Build backend and frontend Docker images
+        run: |
+          docker build -t taskmanager-tt14-backend Sterk2020/TaskManager/backend
+          docker build -t taskmanager-tt14-frontend Sterk2020/TaskManager/frontend
