@@ -15,6 +15,28 @@ on:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: taskmanager_ci
+          POSTGRES_USER: taskmanager_ci
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U taskmanager_ci -d taskmanager_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: taskmanager_ci
+      DB_USER: taskmanager_ci
+      DB_PASSWORD: ci-only-password
+      UPLOAD_DIR: /tmp/taskmanager-ci-uploads
+      PORT: 3000
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,6 +59,7 @@ jobs:
         run: |
           node --check Sterk2020/TaskManager/backend/server.js
           node --check Sterk2020/TaskManager/backend/attachments.js
+          node --check Sterk2020/TaskManager/backend/tests/attachments.integration.test.js
 
       - name: Check frontend inline JavaScript syntax
         run: |
@@ -51,6 +74,19 @@ jobs:
             require('child_process').execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
           });
           NODE
+
+      - name: Initialize CI database
+        run: |
+          PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 -f Sterk2020/TaskManager/database/init.sql
+
+      - name: Run attachment API integration tests
+        run: |
+          mkdir -p "$UPLOAD_DIR"
+          node Sterk2020/TaskManager/backend/server.js > /tmp/taskmanager-ci-api.log 2>&1 &
+          echo $! > /tmp/taskmanager-ci-api.pid
+          node Sterk2020/TaskManager/backend/tests/attachments.integration.test.js
+        env:
+          TEST_BASE_URL: http://127.0.0.1:3000
 
       - name: Build backend Docker image
         run: docker build -t taskmanager-tt13-backend ./Sterk2020/TaskManager/backend
