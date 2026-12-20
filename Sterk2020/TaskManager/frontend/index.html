@@ -32,6 +32,12 @@ label{font-size:13px;font-weight:bold}
 .task-card h3{margin:0 0 8px;overflow-wrap:anywhere}
 .task-link{color:#1d4ed8;text-decoration:none}
 .description{color:#333333;white-space:pre-wrap;overflow-wrap:anywhere}
+.attachment-list{display:grid;gap:10px;margin-top:12px}
+.attachment-item{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px;border:1px solid #e2e8f0;border-radius:8px}
+.attachment-preview{width:64px;height:64px;object-fit:cover;border-radius:6px;background:#f1f5f9}
+.attachment-name{flex:1;min-width:150px;overflow-wrap:anywhere}
+.attachment-actions{display:flex;gap:8px;flex-wrap:wrap}
+.attachment-actions a{display:inline-flex;align-items:center;padding:8px 10px;border-radius:7px;background:#e0eaff;color:#1d4ed8;text-decoration:none;font-size:14px}
 .meta{font-size:14px;line-height:1.8;color:#333333;margin:10px 0}
 .pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#e0e7ff;color:#3730a3;font-size:12px;margin:2px}
 .priority-critical{background:#fee2e2;color:#991b1b}
@@ -483,6 +489,59 @@ async function loadTasks(){
   list.querySelectorAll('[data-delete-id]').forEach(b=>b.onclick=()=>deleteTask(b.dataset.deleteId));
  }catch(err){showMessage(err.message);document.getElementById('taskList').textContent='Ошибка загрузки списка'}
 }
+
+function formatBytes(value){
+ const n=Number(value)||0;
+ if(n<1024)return n+' Б';
+ if(n<1024*1024)return (n/1024).toFixed(1)+' КБ';
+ return (n/(1024*1024)).toFixed(1)+' МБ';
+}
+async function loadAttachments(taskId){
+ const box=document.getElementById('attachmentList');
+ if(!box)return;
+ box.textContent='Загрузка вложений...';
+ try{
+  const r=await fetch(API+'/'+taskId+'/attachments');
+  const items=await r.json();
+  if(!r.ok)throw new Error(items.error||'Не удалось загрузить вложения');
+  box.innerHTML=items.length?items.map(item=>{
+   const base=API+'/'+taskId+'/attachments/'+Number(item.id);
+   const image=String(item.mime_type||'').startsWith('image/');
+   const preview=image?'<a href="'+base+'/file" target="_blank" rel="noopener"><img class="attachment-preview" src="'+base+'/file" alt="'+esc(item.original_name)+'" loading="lazy"></a>':'<div class="attachment-preview" style="display:grid;place-items:center">PDF</div>';
+   return '<div class="attachment-item">'+preview+
+    '<div class="attachment-name"><strong>'+esc(item.original_name)+'</strong><div class="small">'+formatBytes(item.size_bytes)+' · '+new Date(item.created_at).toLocaleString()+'</div></div>'+
+    '<div class="attachment-actions"><a href="'+base+'/download">Скачать</a><button class="delete" type="button" data-attachment-id="'+Number(item.id)+'">Удалить</button></div></div>';
+  }).join(''):'<div class="small">Вложений пока нет.</div>';
+  box.querySelectorAll('[data-attachment-id]').forEach(button=>{
+   button.onclick=async()=>{
+    if(!confirm('Удалить вложение?'))return;
+    try{
+     const response=await fetch(API+'/'+taskId+'/attachments/'+button.dataset.attachmentId,{method:'DELETE'});
+     const result=await response.json();
+     if(!response.ok)throw new Error(result.error||'Не удалось удалить файл');
+     await loadAttachments(taskId);
+    }catch(error){showMessage(error.message)}
+   };
+  });
+ }catch(error){box.textContent=error.message}
+}
+async function uploadAttachments(taskId,input){
+ const files=Array.from(input.files||[]);
+ if(!files.length)return;
+ try{
+  for(const file of files){
+   const data=new FormData();
+   data.append('file',file);
+   const response=await fetch(API+'/'+taskId+'/attachments',{method:'POST',body:data});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||'Не удалось загрузить файл');
+  }
+  showMessage('Вложения загружены');
+  await loadAttachments(taskId);
+ }catch(error){showMessage(error.message)}
+ finally{input.value=''}
+}
+
 async function loadTask(id){
  showMessage('');pageTitle.textContent='Задача';newTaskButton.style.display='none';formContainer.innerHTML='';
  content.textContent='Загрузка задачи...';
@@ -494,11 +553,14 @@ async function loadTask(id){
   content.innerHTML=`<button class="back" id="backButton">← Назад к задачам</button>
   <article class="detail"><div class="task-top"><h2>${esc(t.title)}</h2><span class="pill">${esc(t.status)}</span></div>
   ${taskMeta(t)}<h3>Описание</h3><div class="description">${esc(t.description||'Описание не добавлено')}</div>
-  <div class="small">Внутренний ID: ${Number(t.id)}</div>
+  <section class="attachments-section"><h3>Вложения</h3>\n   <label for="attachmentInput">Добавить файлы (PNG, JPG, WEBP, PDF; до 10 МБ каждый)</label>\n   <input id="attachmentInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>\n   <div id="attachmentList" class="attachment-list">Загрузка вложений...</div>\n  </section>\n  <div class="small">Внутренний ID: ${Number(t.id)}</div>
   <div class="actions"><button class="edit" id="editButton">Изменить</button><button class="delete" id="deleteButton">Удалить</button></div></article>`;
   document.getElementById('backButton').onclick=()=>navigate('/');
   document.getElementById('editButton').onclick=()=>showForm(t);
   document.getElementById('deleteButton').onclick=()=>deleteTask(id);
+  const attachmentInput=document.getElementById('attachmentInput');
+  attachmentInput.addEventListener('change',()=>uploadAttachments(id,attachmentInput));
+  loadAttachments(id);
  }catch(err){showMessage(err.message);content.innerHTML='<button class="back" id="backButton">← Назад</button>';document.getElementById('backButton').onclick=()=>navigate('/')}
 }
 async function editTask(id){
