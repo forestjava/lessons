@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const http = require('http');
 const { Pool } = require('pg');
+const { handleAttachmentRequest, deleteTaskAttachments } = require('./attachments');
 
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
@@ -184,6 +185,8 @@ const server = http.createServer(async (req, res) => {
     const parts = url.pathname.split('/').filter(Boolean);
     if (parts[0] !== 'api' || parts[1] !== 'tasks') return send(res, 404, { error: 'Not found' });
 
+    if (await handleAttachmentRequest(req, res, parts, pool, send)) return;
+
     if (req.method === 'GET' && parts.length === 2) {
       const filters = ['key', 'project', 'stage', 'category', 'complexity', 'priority', 'currency', 'status', 'assignee', 'has_blocker'];
       const conditions = [];
@@ -226,6 +229,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'DELETE' && parts.length === 3) {
+      await deleteTaskAttachments(pool, parts[2]);
       const result = await pool.query('DELETE FROM tasks WHERE id = $1 RETURNING id', [parts[2]]);
       if (!result.rows.length) return send(res, 404, { error: 'Task not found' });
       return send(res, 200, { message: 'Task deleted' });
@@ -243,6 +247,9 @@ async function start() {
   const migrationPath = path.join(__dirname, 'migrations', '001_add_task_fields.sql');
   const migration = fs.readFileSync(migrationPath, 'utf8');
   await pool.query(migration);
+  const attachmentsMigrationPath = path.join(__dirname, 'migrations', '002_task_attachments.sql');
+  const attachmentsMigration = fs.readFileSync(attachmentsMigrationPath, 'utf8');
+  await pool.query(attachmentsMigration);
   server.listen(PORT, '0.0.0.0', () => console.log(`Task Manager API listening on port ${PORT}`));
 }
 
