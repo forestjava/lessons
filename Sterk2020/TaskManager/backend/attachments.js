@@ -77,7 +77,7 @@ function parseUpload(req) {
 }
 
 function safeOriginalName(name) {
-  return path.basename(String(name)).replace(/[\\r\\n\\0]/g, '').slice(0, 255) || 'attachment';
+  return path.basename(String(name).replace(/\\/g, '/')).replace(/[\r\n\0]/g, '').slice(0, 255) || 'attachment';
 }
 
 async function taskExists(pool, taskId) {
@@ -88,7 +88,7 @@ async function taskExists(pool, taskId) {
 async function handleAttachmentRequest(req, res, parts, pool, send) {
   if (parts[0] !== 'api' || parts[1] !== 'tasks' || !parts[2] || parts[3] !== 'attachments') return false;
   const taskId = parts[2];
-  if (!/^\\d+$/.test(taskId)) {
+  if (!/^\d+$/.test(taskId)) {
     send(res, 400, { error: 'Invalid task id' });
     return true;
   }
@@ -139,7 +139,7 @@ async function handleAttachmentRequest(req, res, parts, pool, send) {
 
   if (parts.length === 6 && ['file', 'download'].includes(parts[5]) && req.method === 'GET') {
     const attachmentId = parts[4];
-    if (!/^\\d+$/.test(attachmentId)) {
+    if (!/^\d+$/.test(attachmentId)) {
       send(res, 400, { error: 'Invalid attachment id' });
       return true;
     }
@@ -172,7 +172,7 @@ async function handleAttachmentRequest(req, res, parts, pool, send) {
 
   if (req.method === 'DELETE' && parts.length === 5) {
     const attachmentId = parts[4];
-    if (!/^\\d+$/.test(attachmentId)) {
+    if (!/^\d+$/.test(attachmentId)) {
       send(res, 400, { error: 'Invalid attachment id' });
       return true;
     }
