@@ -28,6 +28,8 @@ services:
       DB_NAME: taskmanager
       DB_USER: taskuser
       DB_PASSWORD: taskpass
+    volumes:
+      - taskmanager_uploads:/app/uploads
     depends_on:
       taskmanager-db:
         condition: service_healthy
@@ -45,6 +47,7 @@ services:
 
 volumes:
   taskmanager_data:
+  taskmanager_uploads:
 
 networks:
   proxy:
