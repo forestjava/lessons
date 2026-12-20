@@ -1,0 +1,53 @@
+name: TT-13 TaskManager checks
+
+on:
+  pull_request:
+    paths:
+      - 'Sterk2020/TaskManager/**'
+      - '.github/workflows/tt13-taskmanager-check.yml'
+  push:
+    branches:
+      - tt-13-task-attachments
+    paths:
+      - 'Sterk2020/TaskManager/**'
+      - '.github/workflows/tt13-taskmanager-check.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install backend dependencies
+        run: npm install --prefix Sterk2020/TaskManager/backend --omit=dev
+
+      - name: Check backend JavaScript syntax
+        run: |
+          node --check Sterk2020/TaskManager/backend/server.js
+          node --check Sterk2020/TaskManager/backend/attachments.js
+
+      - name: Check frontend inline JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('Sterk2020/TaskManager/frontend/index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
+          if (!scripts.length) throw new Error('No inline script found');
+          scripts.forEach((match, index) => {
+            const file = '/tmp/taskmanager-frontend-' + index + '.js';
+            fs.writeFileSync(file, match[1]);
+            require('child_process').execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' });
+          });
+          NODE
+
+      - name: Build backend Docker image
+        run: docker build -t taskmanager-tt13-backend ./Sterk2020/TaskManager/backend
+
+      - name: Build frontend Docker image
+        run: docker build -t taskmanager-tt13-frontend ./Sterk2020/TaskManager/frontend
