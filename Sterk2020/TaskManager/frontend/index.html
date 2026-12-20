@@ -553,7 +553,12 @@ async function loadTask(id){
   content.innerHTML=`<button class="back" id="backButton">← Назад к задачам</button>
   <article class="detail"><div class="task-top"><h2>${esc(t.title)}</h2><span class="pill">${esc(t.status)}</span></div>
   ${taskMeta(t)}<h3>Описание</h3><div class="description">${esc(t.description||'Описание не добавлено')}</div>
-  <section class="attachments-section"><h3>Вложения</h3>\n   <label for="attachmentInput">Добавить файлы (PNG, JPG, WEBP, PDF; до 10 МБ каждый)</label>\n   <input id="attachmentInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>\n   <div id="attachmentList" class="attachment-list">Загрузка вложений...</div>\n  </section>\n  <div class="small">Внутренний ID: ${Number(t.id)}</div>
+  <section class="attachments-section"><h3>Вложения</h3>
+   <label for="attachmentInput">Добавить файлы (PNG, JPG, WEBP, PDF; до 10 МБ каждый)</label>
+   <input id="attachmentInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple>
+   <div id="attachmentList" class="attachment-list">Загрузка вложений...</div>
+  </section>
+  <div class="small">Внутренний ID: ${Number(t.id)}</div>
   <div class="actions"><button class="edit" id="editButton">Изменить</button><button class="delete" id="deleteButton">Удалить</button></div></article>`;
   document.getElementById('backButton').onclick=()=>navigate('/');
   document.getElementById('editButton').onclick=()=>showForm(t);
