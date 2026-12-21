@@ -248,6 +248,27 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, result.rows);
     }
 
+    if (parts.length === 4 && parts[3] === 'messages') {
+      const taskResult = await pool.query('SELECT id FROM tasks WHERE id = $1', [parts[2]]);
+      if (!taskResult.rows.length) return send(res, 404, { error: 'Task not found' });
+      if (req.method === 'GET') {
+        const result = await pool.query('SELECT id, author_name, author_role, message, created_at FROM task_messages WHERE task_id = $1 ORDER BY created_at ASC, id ASC', [parts[2]]);
+        return send(res, 200, result.rows);
+      }
+      if (req.method === 'POST') {
+        const data = await readBody(req);
+        const authorName = typeof data.author_name === 'string' ? data.author_name.trim() : '';
+        const authorRole = data.author_role;
+        const message = typeof data.message === 'string' ? data.message.trim() : '';
+        if (!authorName || authorName.length > 150) return send(res, 400, { error: 'Укажите имя автора (до 150 символов)' });
+        if (!['Разработчик', 'Тестировщик'].includes(authorRole)) return send(res, 400, { error: 'Роль должна быть «Разработчик» или «Тестировщик»' });
+        if (!message || message.length > 4000) return send(res, 400, { error: 'Сообщение должно содержать от 1 до 4000 символов' });
+        const result = await pool.query('INSERT INTO task_messages (task_id, author_name, author_role, message) VALUES ($1, $2, $3, $4) RETURNING id, author_name, author_role, message, created_at', [parts[2], authorName, authorRole, message]);
+        return send(res, 201, result.rows[0]);
+      }
+      return send(res, 405, { error: 'Method not allowed' });
+    }
+
     if (req.method === 'GET' && parts.length === 3) {
       const result = await pool.query('SELECT * FROM tasks WHERE id = $1', [parts[2]]);
       if (!result.rows.length) return send(res, 404, { error: 'Task not found' });
@@ -288,7 +309,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 async function start() {
-  const migrationFiles = ['001_add_task_fields.sql', '002_testing_workflow.sql'];
+  const migrationFiles = ['001_add_task_fields.sql', '002_testing_workflow.sql', '003_task_messages.sql'];
   for (const file of migrationFiles) {
     const migrationPath = path.join(__dirname, 'migrations', file);
     await pool.query(fs.readFileSync(migrationPath, 'utf8'));

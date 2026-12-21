@@ -49,6 +49,8 @@ docker compose up -d --build
 ## API
 - GET /api/tasks — список задач
 - GET /api/tasks/:id — одна задача
+- GET /api/tasks/:id/messages — переписка задачи
+- POST /api/tasks/:id/messages — отправить сообщение разработчика или тестировщика
 - POST /api/tasks — создание
 - PUT /api/tasks/:id — изменение
 - DELETE /api/tasks/:id — удаление

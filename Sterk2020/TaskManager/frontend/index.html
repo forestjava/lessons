@@ -284,6 +284,19 @@ label:has(#has_blocker) {
   flex: 0 0 20px;
 }
 
+/* Обсуждение задачи */
+.discussion{background:#fff;border-radius:12px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #0000000a}
+.discussion h3{margin:0 0 12px}
+.chat-list{display:flex;flex-direction:column;gap:10px;margin:12px 0 16px}
+.chat-empty{padding:12px;border:1px dashed #cbd5e1;border-radius:8px;color:#64748b}
+.chat-message{border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#f8fafc;min-width:0}
+.chat-message-meta{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.chat-message-meta strong{overflow-wrap:anywhere}
+.chat-message-meta span{font-size:12px;color:#64748b}
+.chat-message p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chat-form textarea{min-height:80px}
+@media(max-width:650px){.discussion{padding:13px}.chat-grid{grid-template-columns:minmax(0,1fr)}.chat-message-meta{display:block}.chat-message-meta span{display:block;margin-top:3px}}
 </style>
 </head>
 <body>
@@ -506,6 +519,7 @@ async function loadTask(id){
   ${taskMeta(t)}<h3>Описание</h3><div class="description">${esc(t.description||'Описание не добавлено')}</div>
   <div class="small">Внутренний ID: ${Number(t.id)}</div>
   <div id="statusHistory" class="meta">Загрузка истории статусов...</div>
+  <section id="taskDiscussion" class="discussion"><h3>Обсуждение</h3><div class="chat-empty">Загрузка переписки...</div></section>
   <div class="actions"><button class="edit" id="editButton">Изменить</button><button class="delete" id="deleteButton">Удалить</button></div></article>`;
   document.getElementById('backButton').onclick=()=>navigate('/');
   try{
@@ -515,10 +529,44 @@ async function loadTask(id){
    const historyBox=document.getElementById('statusHistory');
    historyBox.innerHTML='<h3>История статусов</h3>'+(history.length?history.map(h=>`<div class="task-card"><strong>${esc(h.from_status||'Создана')} → ${esc(h.to_status)}</strong><br><span class="small">${esc(new Date(h.created_at).toLocaleString('ru-RU'))}</span>${h.tester?`<br>Тестировщик: ${esc(h.tester)}`:''}${h.assignee?`<br>Исполнитель: ${esc(h.assignee)}`:''}${h.comment?`<p class="description">${esc(h.comment)}</p>`:''}</div>`).join(''):'<p>Переходов статусов пока нет.</p>');
   }catch(err){document.getElementById('statusHistory').textContent=err.message}
+  await loadDiscussion(id,t);
   document.getElementById('editButton').onclick=()=>showForm(t);
   document.getElementById('deleteButton').onclick=()=>deleteTask(id);
  }catch(err){showMessage(err.message);content.innerHTML='<button class="back" id="backButton">← Назад</button>';document.getElementById('backButton').onclick=()=>navigate('/')}
 }
+async function loadDiscussion(id,task,preferredRole='Разработчик',preferredAuthor=''){
+ const box=document.getElementById('taskDiscussion'); if(!box)return;
+ try{
+  const response=await fetch(`${API}/${id}/messages`);
+  if(!response.ok)throw new Error('Не удалось загрузить переписку');
+  const messages=await response.json();
+  const names=[...new Set(['Андрей','Никита','Михаил','Артём','Валентин',task.assignee,task.original_assignee,task.tester].filter(Boolean))];
+  const defaultAuthor=preferredAuthor||(preferredRole==='Тестировщик'?(task.tester||'Андрей'):(task.assignee||task.original_assignee||'Андрей'));
+  const nameOptions=names.map(name=>`<option value="${esc(name)}" ${name===defaultAuthor?'selected':''}>${esc(name)}</option>`).join('');
+  box.innerHTML=`<h3>Обсуждение разработчика и тестировщика</h3>
+   <div class="chat-list">${messages.length?messages.map(item=>`<article class="chat-message">
+    <div class="chat-message-meta"><strong>${esc(item.author_name)} · ${esc(item.author_role)}</strong><span>${esc(new Date(item.created_at).toLocaleString('ru-RU'))}</span></div>
+    <p class="description">${esc(item.message)}</p></article>`).join(''):'<div class="chat-empty">Сообщений пока нет. Напишите первое сообщение по задаче.</div>'}</div>
+   <form id="discussionForm" class="chat-form"><div class="chat-grid">
+    <div><label for="discussionRole">Роль</label><select id="discussionRole"><option value="Разработчик" ${preferredRole==='Разработчик'?'selected':''}>Разработчик</option><option value="Тестировщик" ${preferredRole==='Тестировщик'?'selected':''}>Тестировщик</option></select></div>
+    <div><label for="discussionAuthor">Автор</label><select id="discussionAuthor" required>${nameOptions}</select></div></div>
+    <label for="discussionMessage">Сообщение</label><textarea id="discussionMessage" maxlength="4000" required placeholder="Опишите проблему, результат проверки или исправление..."></textarea>
+    <div class="actions"><button class="primary" type="submit">Отправить сообщение</button></div>
+    <div class="small">Имя и роль выбираются отправителем. Сообщения доступны всем, кто открывает задачу.</div></form>`;
+  const roleSelect=document.getElementById('discussionRole'), authorSelect=document.getElementById('discussionAuthor');
+  roleSelect.addEventListener('change',()=>{authorSelect.value=roleSelect.value==='Тестировщик'?(task.tester||'Андрей'):(task.assignee||task.original_assignee||'Андрей')});
+  document.getElementById('discussionForm').addEventListener('submit',async event=>{
+   event.preventDefault(); const submit=document.querySelector('#discussionForm button[type="submit"]'); submit.disabled=true;
+   const payload={author_name:authorSelect.value,author_role:roleSelect.value,message:document.getElementById('discussionMessage').value.trim()};
+   try{
+    const result=await fetch(`${API}/${id}/messages`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const data=await result.json(); if(!result.ok)throw new Error(data.error||'Не удалось отправить сообщение');
+    await loadDiscussion(id,task,payload.author_role,payload.author_name);
+   }catch(error){showMessage(error.message);submit.disabled=false}
+  });
+ }catch(error){box.innerHTML='<h3>Обсуждение</h3><div class="chat-empty"></div>';box.querySelector('.chat-empty').textContent=error.message}
+}
+
 async function editTask(id){
  try{const r=await fetch(`${API}/${id}`);if(!r.ok)throw new Error('Задача не найдена');showForm(await r.json())}
  catch(err){showMessage(err.message)}
