@@ -1,6 +1,7 @@
 name: TaskManager TT-17 isolated test deploy
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - tt-17-task-discussion
