@@ -1,0 +1,79 @@
+name: TaskManager TT-17 isolated test deploy
+
+on:
+  push:
+    branches:
+      - tt-17-task-discussion
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taskmanager-tt17-test-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/tt-17-task-discussion'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate deployment secrets
+        env:
+          HOST: ${{ secrets.TASKMANAGER_PM77_SSH_HOST }}
+          SSH_USER: ${{ secrets.TASKMANAGER_PM77_SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.TASKMANAGER_PM77_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.TASKMANAGER_PM77_KNOWN_HOSTS }}
+        run: |
+          test -n "$HOST" || { echo "Missing TASKMANAGER_PM77_SSH_HOST"; exit 1; }
+          test -n "$SSH_USER" || { echo "Missing TASKMANAGER_PM77_SSH_USER"; exit 1; }
+          test -n "$SSH_PRIVATE_KEY" || { echo "Missing TASKMANAGER_PM77_SSH_KEY"; exit 1; }
+          test -n "$KNOWN_HOSTS" || { echo "Missing TASKMANAGER_PM77_KNOWN_HOSTS"; exit 1; }
+
+      - name: Configure pinned SSH access
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.TASKMANAGER_PM77_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.TASKMANAGER_PM77_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/id_ed25519" "$HOME/.ssh/known_hosts"
+
+      - name: Update only the PM-77 isolated test stack
+        env:
+          HOST: ${{ secrets.TASKMANAGER_PM77_SSH_HOST }}
+          SSH_USER: ${{ secrets.TASKMANAGER_PM77_SSH_USER }}
+        run: |
+          ssh -i "$HOME/.ssh/id_ed25519" \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$SSH_USER@$HOST" 'bash -se' <<'REMOTE'
+          set -Eeuo pipefail
+          APP_DIR="/opt/taskmanager-pm77-test"
+          REPO_URL="https://github.com/6er6avi-spec/lessons.git"
+          BRANCH="tt-17-task-discussion"
+
+          test -d "$APP_DIR/.git" || {
+            echo "Expected isolated test repository is missing; refusing to create or target another stack." >&2
+            exit 1
+          }
+          cd "$APP_DIR"
+
+          origin="$(git remote get-url origin)"
+          if [[ "$origin" == "https://github.com/forestjava/lessons.git" ]]; then
+            git remote set-url origin "$REPO_URL"
+          elif [[ "$origin" != "$REPO_URL" ]]; then
+            echo "Unexpected repository origin; refusing deployment." >&2
+            exit 1
+          fi
+
+          if [[ -n "$(git status --porcelain)" ]]; then
+            echo "Test checkout has local changes; refusing to overwrite them." >&2
+            exit 1
+          fi
+
+          git fetch --prune origin "$BRANCH"
+          git checkout -B "$BRANCH" FETCH_HEAD
+          bash "Sterk2020/TaskManager/deploy/pm77-test-deploy.sh"
+          REMOTE
