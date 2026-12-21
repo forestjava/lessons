@@ -5,6 +5,7 @@ on:
     branches:
       - pm-44-migration-safety
       - integration/ryadom-to-master
+      - pm-44-deploy-network-isolation
   workflow_dispatch:
 
 jobs:
